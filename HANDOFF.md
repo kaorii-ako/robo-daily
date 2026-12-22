@@ -37,6 +37,9 @@ The briefing can also be pasted or uploaded at `/import`. `write stories --repla
 - Colleagues use a share link that ends on 21 January 2027. The link is a secret, so it is not written here. It can be revoked in Vercel.
 - https://robo-daily-draft.vercel.app is public and holds only a blank placeholder. Never use `vercel deploy --prod` for drafts.
 
+- The code lives in a private GitHub repository. `vercel.json` turns off deployments for code branches, because Vercel publishes the production branch publicly. Only the `site` branch (exported pages) deploys, as a locked preview.
+- Section 11 of the sample briefing is invented text. The original must never be committed.
+
 ## Off or not started
 - The AI-written 12-section page is off (`briefing_page` in `config/config.yaml`).
 - Not started: the form for writing the view, approval, video, voice, news API choice, scoring, themes, turning points, reminders, scheduler, JSON API, `make demo`. The section 11 leak test must also cover scripts and the API once they exist.
