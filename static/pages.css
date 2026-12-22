@@ -58,3 +58,18 @@ footer { padding: 8px 16px 40px; font-size: 14px; }
   table.stack td { border: 0; padding: 3px 0; white-space: normal; }
   table.stack td:not(:first-child)::before { content: attr(data-label) ": "; font-size: 13px; }
 }
+.claims { list-style: none; margin: 8px 0 0; padding: 0; }
+.claims li { border-top: 1px solid var(--line); padding: 12px 0; overflow-wrap: anywhere; }
+.claims li p { margin: 0; }
+.claims strong { color: var(--heading); }
+.state { display: inline-block; border-radius: 6px; padding: 1px 10px; font-size: 13px; background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+.state.confirmed { background: #e4f5ee; color: var(--up); border-color: transparent; }
+.state.conflict { background: #fdecec; color: #a3282e; border-color: transparent; }
+.state.single_source { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.internal { border: 2px solid var(--navy); }
+summary { cursor: pointer; padding: 10px 0; min-height: 44px; }
+form.card { display: grid; gap: 10px; }
+textarea, input[type=file] { width: 100%; font: inherit; font-size: 16px; }
+textarea { border: 1px solid #8b93a1; border-radius: var(--radius-small); padding: 10px 12px; }
+button { justify-self: start; min-height: 44px; padding: 8px 20px; border: 0; border-radius: var(--radius-small); background: var(--brand); color: #fff; font: inherit; font-weight: 500; cursor: pointer; }
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }

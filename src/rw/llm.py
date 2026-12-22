@@ -93,9 +93,9 @@ def ask_local(prompt, system, shape):
             "response_format": {"type": "json_schema", "json_schema": {"name": "reply", "schema": flat_schema(shape)}},
             "chat_template_kwargs": {"enable_thinking": False},
             "temperature": 0,
-            "max_tokens": 1500,
+            "max_tokens": 3500,
         },
-        timeout=120,
+        timeout=180,
     )
     reply.raise_for_status()
     return shape.model_validate_json(reply.json()["choices"][0]["message"]["content"]), options["model"]

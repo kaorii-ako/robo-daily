@@ -1,0 +1,10 @@
+- {question: พันธบัตรสหรัฐฯ ให้ผลตอบแทนสูง แล้วทำไมคนไทยอาจได้น้อยกว่านั้นมาก, keys: [ust.10y, fred.DFEDTAR, bot., calc.hedge]}
+- {question: ถ้าบาทแข็งหรืออ่อน ผลตอบแทนของคนที่ลงทุนต่างประเทศโดยไม่ป้องกันค่าเงินเปลี่ยนไปอย่างไร, keys: [calc.fx, ust.10y]}
+- {question: เงินเฟ้อไทยเทียบกับดอกเบี้ยนโยบายบอกอะไรกับคนฝากเงิน, keys: [th.cpi, bot., cal.4]}
+- {question: ดัชนี S&P 500 ขึ้น แล้วหุ้นส่วนใหญ่ขึ้นตามหรือไม่, keys: [px.^GSPC, mv.^GSPC, mv.^SPXEW, mv.^RUT, calc.sp500]}
+- {question: ผลตอบแทนที่แท้จริงสูงขึ้นเกี่ยวอะไรกับราคาทองคำ, keys: [fred.DFII10, fred.T10YIE, px.GC=F, mv.GC=F]}
+- {question: ราคาน้ำมันล่าสุดเคลื่อนไหวอย่างไร และกระทบใคร, keys: [px.BZ=F, mv.BZ=F, px.CL=F, mv.CL=F, mv.PTTEP.BK]}
+- {question: หุ้นเครื่องจักรผลิตชิปลงแรงแค่ไหนเมื่อเทียบกับตลาด, keys: [mv.KLAC, mv.AMAT, mv.LRCX, mv.SMH, mv.^GSPC]}
+- {question: หุ้นไทยตัวใหญ่ปิดล่าสุดเป็นอย่างไร, keys: [px.PTT.BK, mv.PTT.BK, px.DELTA.BK, mv.DELTA.BK, mv.KBANK.BK, mv.AOT.BK]}
+- {question: Alphabet ขึ้นมากกว่าตลาดแค่ไหน, keys: [px.GOOGL, mv.GOOGL, mv.^NDX, mv.^GSPC]}
+- {question: เศรษฐกิจสหรัฐฯ แบบไหนที่ทำให้เฟดขึ้นดอกเบี้ย, keys: [fred.UNRATE, fred.CPIAUCSL, fred.PCEPILFE, fred.DFEDTAR, fed.day]}

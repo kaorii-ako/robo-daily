@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from rw import llm
 from rw.config import settings
+from rw.llm import generate
 from rw.facts import display, thai_period
 
 RULES = """คุณเป็นนักเขียนบทวิเคราะห์ตลาดการเงินภาษาไทยของ Robowealth บริษัทเทคโนโลยีการลงทุนที่เน้นกองทุนรวม
@@ -15,7 +16,7 @@ RULES = """คุณเป็นนักเขียนบทวิเครา
 4. ใช้เฉพาะข้อเท็จจริงในรายการ ห้ามเติมเหตุการณ์ สาเหตุ หรือชื่อบุคคลที่ไม่มีในรายการ ถ้าไม่มีข่าวยืนยันสาเหตุ ให้บอกตรง ๆ ว่าไม่พบสาเหตุ ห้ามเดา เช่น แรงขายทำกำไร
 5. ย่อหน้าชนิด fact ต้องใส่ fact_ids ของทุกข้อเท็จจริงที่ใช้ รวมถึงข่าว ข้อเท็จจริงชนิดข่าวห้ามแทรกด้วย {{fact}} ให้เรียบเรียงใหม่เป็นภาษาไทยแล้วใส่เลขใน fact_ids
 6. ห้ามชี้นำการลงทุน ห้ามบอกให้ซื้อ ขาย ถือ ทยอยลงทุน เพิ่มหรือลดน้ำหนัก ห้ามราคาเป้าหมาย ห้ามรับประกันผลตอบแทน ให้ข้อมูลเพื่อให้ผู้อ่านตัดสินใจเอง
-7. ชนิดย่อหน้า: fact คือข้อเท็จจริง, explainer คือความรู้ทั่วไปที่ไม่มีตัวเลข, scenario คือสถานการณ์พร้อมเงื่อนไข "ถ้า...", view คือมุมมอง, gap คือบอกว่าไม่พบข้อมูล
+7. ห้ามเขียนหรือเดามุมมองของ Robowealth เพราะทีมจัดการลงทุนเป็นผู้เขียนเอง ชนิดย่อหน้า: fact คือข้อเท็จจริง, explainer คือความรู้ทั่วไปที่ไม่มีตัวเลข, scenario คือสถานการณ์พร้อมเงื่อนไข "ถ้า...", gap คือบอกว่าไม่พบข้อมูล
 8. ข้อเท็จจริงที่ขึ้นว่า ขัดแย้ง ต้องบอกผู้อ่านว่าแหล่งข้อมูลไม่ตรงกัน และแสดงทั้งคู่
 9. ตัวเลขชนิด "ประมาณการ" หรือ "ตัวอย่างสมมติ" ต้องบอกผู้อ่านให้ชัด
 10. ค่าความเคลื่อนไหวมีเครื่องหมาย + หรือ − อยู่แล้ว ให้เขียนว่า ปรับขึ้น หรือ ปรับลง ตามเครื่องหมาย ห้ามเขียน ติดลบ นำหน้า
@@ -25,7 +26,7 @@ RULES = """คุณเป็นนักเขียนบทวิเครา
 
 
 class Block(BaseModel):
-    kind: Literal["fact", "explainer", "scenario", "view", "gap"]
+    kind: Literal["fact", "explainer", "scenario", "gap"]
     text: str
     fact_ids: list[int] = Field(description="เลขอ้างอิงของข้อเท็จจริงทุกข้อที่รองรับย่อหน้านี้")
 
@@ -37,14 +38,14 @@ class Block(BaseModel):
 
 
 NOT_FOUND = settings()["labels"]["not_found"]
-KINDS = {"observed": "ข้อมูล", "reported": "ข่าว", "calculated": "คำนวณ", "hypothetical": "ตัวอย่างสมมติ"}
+KINDS = {"observed": "ข้อมูล", "reported": "ข่าว", "calculated": "คำนวณ", "hypothetical": "ตัวอย่างสมมติ", "briefing": "รายงาน"}
 
 
 def fact_list(facts):
     numbers, news = [], []
     for fact in facts:
         parts = [KINDS[fact.kind], fact.label, display(fact), thai_period(fact.period), fact.source_name]
-        if fact.conflict_group:
+        if fact.status == "conflict":
             parts.append("ขัดแย้ง")
         line = " | ".join(parts)
         if fact.value_type == "text":
@@ -63,13 +64,13 @@ def redo(prompt, output, problems):
 
 
 def improve(edition, task, prompt, shape, check, provider, tries):
-    output, model = llm.generate(edition, task, prompt, RULES, shape, provider)
+    output, model = generate(edition, task, prompt, RULES, shape, provider)
     problems = check(output)
     for _ in range(0 if provider == "fixture" else tries):
         if not problems:
             break
         try:
-            better, better_model = llm.generate(edition, task, redo(prompt, output, problems), RULES, shape, provider)
+            better, better_model = generate(edition, task, redo(prompt, output, problems), RULES, shape, provider)
         except llm.WriterFailed as error:
             problems.append(f"แก้ร่างต่อไม่ได้เพราะบริการ AI ไม่ตอบ ({error})")
             break

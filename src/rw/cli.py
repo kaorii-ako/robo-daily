@@ -20,6 +20,18 @@ def collect(args):
     return 2 if content["gaps"] else 0
 
 
+def brief(args):
+    from pathlib import Path
+
+    from rw.brief import load_text
+
+    parsed = load_text(Path(args.file).read_text(encoding="utf-8"), args.date)
+    print(f"ฉบับ {parsed['edition']}: {len(parsed['claims'])} รายการ, ใช้ภายในเท่านั้น {len(parsed['internal'])}, อ่านไม่ครบ {len(parsed['unread'])}")
+    for item in parsed["unread"]:
+        print("  อ่านไม่ครบ:", item["text"][:80], "|", item["reason"])
+    return 2 if parsed["unread"] else 0
+
+
 def facts(args):
     from rw import extract
     from rw.facts import store
@@ -48,6 +60,15 @@ def write(args):
     return 2 if failed else 0
 
 
+def compare(args):
+    from rw.compare import run
+
+    with timed(f"compare_{args.provider}", args.date):
+        results = run(args.date, args.provider)
+    for number, result in enumerate(results, 1):
+        print(number, result.get("model", ""), result.get("seconds", ""), result.get("error") or result["problems"] or "ผ่าน")
+
+
 def serve(args):
     import uvicorn
 
@@ -59,6 +80,9 @@ def main():
     parser.add_argument("--date", type=date.fromisoformat, default=config.today())
     commands = parser.add_subparsers(required=True)
     commands.add_parser("collect").set_defaults(run=collect)
+    command = commands.add_parser("brief")
+    command.add_argument("file")
+    command.set_defaults(run=brief)
     command = commands.add_parser("facts")
     command.add_argument("--skip-news", action="store_true")
     command.set_defaults(run=facts)
@@ -67,11 +91,14 @@ def main():
     command.add_argument("--audience", choices=["retail", "institutional"])
     command.add_argument("--replay", action="store_true")
     command.set_defaults(run=write)
+    command = commands.add_parser("compare")
+    command.add_argument("provider", choices=["local", "gemini"])
+    command.set_defaults(run=compare)
     command = commands.add_parser("serve")
     command.add_argument("--port", type=int, default=8000)
     command.set_defaults(run=serve)
     args = parser.parse_args()
     try:
         sys.exit(args.run(args) or 0)
-    except (WriterFailed, LookupError, EditionLocked) as error:
+    except (WriterFailed, LookupError, EditionLocked, FileNotFoundError) as error:
         sys.exit(f"ทำไม่สำเร็จ: {error}")

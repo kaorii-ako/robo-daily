@@ -3,10 +3,10 @@
 The model returns JSON checked against these shapes. Text is Thai.
 
 ```text
-Block     kind: fact | explainer | scenario | view | gap
+Block     kind: fact | explainer | scenario | gap
           text: string with {{fact:REF}} or {{fact:REF|about}} placeholders, where REF is the fact's number in the snapshot
           fact_ids: list of IDs that support the block
-Story     question, headline, excerpt, sections{2..7: [Block]}, view: [Block], table: {headers, rows of text with placeholders}
+Story     question, headline, excerpt, sections{2..7: [Block]}, table: {headers, rows of text with placeholders}
 Briefing  bottom_line: [Block], market_status: [Block], sections[12]: [Block] and an optional table
 Rundown   question, chapters[{kind, story_id, question, target_seconds, key_fact_ids}]
 Chapter   segments[{text, scenes[{type, fact_ids, cue_text}]}], said_summary

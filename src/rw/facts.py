@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy import delete, select
 
-from rw import calc, snapshot
+from rw import calc, snapshot, verify
 from rw.config import load
 from rw.db import Article, Briefing, Fact, PricePoint, Snapshot, Source, Story, Text, session
 
@@ -139,6 +139,12 @@ def last_fed_decision(articles):
     return max(days, default=None)
 
 
+def fed_raised(points, day):
+    before = [v for d, v in points["fred.DFEDTARU"] if d <= day]
+    after = [v for d, v in points["fred.DFEDTARU"] if d > day]
+    return bool(before and after and after[0] > before[-1])
+
+
 def derived(rows, content):
     found = {row["key"]: row for row in rows}
     points = defaultdict(list)
@@ -158,6 +164,12 @@ def derived(rows, content):
 
     fed_day = last_fed_decision(content["articles"])
     if fed_day:
+        yield {
+            "key": "fed.day", "label": "วันที่เฟดขึ้นดอกเบี้ยครั้งล่าสุด" if fed_raised(points, fed_day) else "วันประชุมเฟดครั้งล่าสุด",
+            "kind": "observed", "value_type": "date", "value": fed_day, "unit": "", "previous": None, "period": fed_day,
+            "source_name": load("sources")["fed"]["name"], "source_url": next(a["url"] for a in content["articles"] if a["source"] == "fed" and a["published_at"][:10] == fed_day),
+            "published_at": f"{fed_day}T00:00:00+00:00",
+        }
         for key, spec in groups.items():
             base = calc.value_on(points[key], fed_day) if spec.get("since_fed") and key in found else None
             if base:
@@ -209,22 +221,6 @@ def derived(rows, content):
             yield made("hypothetical", f"calc.fx.{name}_gain", f"ตัวอย่างสมมติ: ผลตอบแทนเป็นเงินบาทเมื่อ{label}", trip["gain"], "move", "(เงินที่ได้คืน ÷ เงินต้น − 1) × 100", inputs, period)
 
 
-def mark_conflicts(rows):
-    groups = defaultdict(list)
-    for row in rows:
-        if row.get("compare"):
-            groups[(row["compare"], row["unit"])].append(row)
-    known = {row["key"]: row for row in rows}
-    for (compare, unit), members in groups.items():
-        anchor = known.get(compare)
-        pool = members + ([anchor] if anchor and anchor["unit"] == unit and anchor["period"][:10] == members[0]["period"][:10] else [])
-        values = [Decimal(row["value"]) for row in pool]
-        limit = Decimal("0.05") if unit in ("pct", "move") else abs(max(values, key=abs)) * Decimal("0.005")
-        if len(pool) > 1 and max(values) - min(values) > limit:
-            for row in pool:
-                row["conflict_group"] = compare
-
-
 def clear_drafts(db, saved):
     stories = db.scalars(select(Story.id).where(Story.snapshot_id == saved.id)).all()
     items = [*db.scalars(select(Text).where(Text.story_id.in_(stories))), *db.scalars(select(Briefing).where(Briefing.snapshot_id == saved.id))]
@@ -247,7 +243,10 @@ def store(edition):
     reported = snapshot.read(edition, "extracted.json") or {"facts": [], "gaps": ["ยังไม่ได้อ่านข่าว จึงไม่มีข้อเท็จจริงจากข่าว"]}
     rows = list(observed(content)) + reported["facts"]
     rows += list(derived(rows, content))
-    mark_conflicts(rows)
+    brief = snapshot.read(edition, "briefing.json")
+    if brief:
+        rows += list(verify.claim_rows(brief))
+    verify.run(rows, content)
     refs = {row["key"]: number for number, row in enumerate(rows, 1)}
     with session() as db:
         saved = db.scalar(select(Snapshot).where(Snapshot.edition_date == date.fromisoformat(str(edition))))
@@ -278,7 +277,7 @@ def store(edition):
                 db.add(entry)
             entry.value, entry.volume = point["value"], point["volume"]
         for number, row in enumerate(rows, 1):
-            fields = {k: v for k, v in row.items() if k not in ("input_keys", "compare")}
+            fields = {k: v for k, v in row.items() if k not in ("input_keys", "compare", "match", "rough", "tier")}
             fields["published_at"] = stamp(fields.get("published_at"))
             inputs = [refs[key] for key in row.get("input_keys", []) if key in refs]
             db.add(Fact(snapshot_id=saved.id, ref=number, inputs=inputs, **fields))

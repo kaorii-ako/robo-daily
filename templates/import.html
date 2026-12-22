@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="lead"><h1>นำเข้าบรีฟเช้า</h1><p>วางข้อความ หรือเลือกไฟล์ .txt หรือ .md ระบบจะอ่านวันที่จากหัวบรีฟ</p></div>
+{% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+<form class="card" method="post" action="/import">
+<label for="file">เลือกไฟล์</label><input id="file" type="file" accept=".txt,.md,text/plain">
+<label for="text">ข้อความบรีฟ</label><textarea id="text" name="text" rows="14" required></textarea>
+<button type="submit">นำเข้าและตรวจ</button>
+</form>
+<script>document.getElementById("file").onchange = async e => { if (e.target.files[0]) document.getElementById("text").value = await e.target.files[0].text(); };</script>
+{% endblock %}

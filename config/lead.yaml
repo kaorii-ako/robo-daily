@@ -1,5 +1,14 @@
 kind: theme
-question: อัตราผลตอบแทนพันธบัตรสหรัฐฯ สูงขึ้น แล้วทำไมผลตอบแทนที่คนไทยได้รับอาจต่ำกว่านั้นมาก
+question: พันธบัตรสหรัฐฯ ให้ผลตอบแทนสูง แล้วทำไมคนไทยอาจได้น้อยกว่านั้นมาก
 tickers: [UST10Y, USDTHB]
-fact_keys: [ust., fred.DFEDTAR, fred.T10YIE, fred.DFII10, bot., px.THB=X, px.DX-Y.NYB, px.GC=F, px.^GSPC, calc.hedge, calc.fx, news.]
+touches: [กองทุนตราสารหนี้ต่างประเทศ, ผู้ที่รับความเสี่ยงค่าเงินบาท]
+fact_keys: [ust., fred.DFEDTAR, fred.T10YIE, fred.DFII10, fred.CPIAUCSL, fed.day, bot., th.cpi, calc.hedge, calc.fx, cal.3, cal.4]
+must_use:
+  retail: [ust.10y, calc.hedge_cost, calc.hedged_yield]
+  institutional: [ust.10y, fred.DFEDTARL, fred.DFEDTARU, fed.day, bot.policy_rate, calc.hedge_cost, calc.hedged_yield]
+background: |
+  เวลาซื้อกองทุนตราสารหนี้ต่างประเทศ เงินบาทถูกแลกเป็นดอลลาร์ก่อน กำไรขาดทุนจึงขึ้นกับทั้งพันธบัตรและค่าเงิน
+  การป้องกันความเสี่ยงค่าเงินเหมือนล็อกอัตราแลกเปลี่ยนไว้ล่วงหน้า ข้อดีคือไม่ต้องลุ้นว่าบาทจะแข็งหรืออ่อน แต่มีต้นทุน ซึ่งใกล้เคียงกับส่วนต่างดอกเบี้ยของสองประเทศ
+  ผลตอบแทนพันธบัตรลบต้นทุนนี้ คือผลตอบแทนโดยประมาณของคนที่ป้องกันค่าเงิน ก่อนหักค่าธรรมเนียมกองทุน และต้นทุนจริงของแต่ละกองทุนไม่เท่ากัน
+  ถ้าไม่ป้องกันค่าเงิน บาทแข็งจะทำให้ผลตอบแทนหายไป ส่วนบาทอ่อนจะเพิ่มผลตอบแทน
 chart: ust.10y

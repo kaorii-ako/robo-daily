@@ -4,6 +4,8 @@ All commands take `--date`, default today in Bangkok. They exit with 0 on succes
 
 | Command | Does |
 |---|---|
+| `rw brief FILE` | Read a briefing file. Exit 2 when part of it was not understood |
+| `rw compare local\|gemini` | Write the 10 test stories with one model |
 | `rw collect` | Fetch sources, save a snapshot, list gaps |
 | `rw facts [--skip-news]` | Extract and calculate facts; `--skip-news` reuses the last reading |
 | `rw select` | Score, merge and choose stories |

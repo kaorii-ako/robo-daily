@@ -6,6 +6,8 @@ from datetime import date, datetime
 import pytest
 import uvicorn
 
+from rw import brief
+from rw.config import ROOT
 from rw.db import Briefing, Fact, Snapshot, Story, Text, session
 from rw.write.briefing import HEADINGS
 
@@ -34,6 +36,8 @@ def site(home):
         sections = [{"heading": h, "blocks": [block()], "table": table} for h in HEADINGS]
         db.add(Briefing(snapshot_id=saved.id, edition_date=DAY, bottom_line=[block()], market_status=[block()], sections=sections, model="t"))
         db.commit()
+    sample = (ROOT / "docs/reference/sample-briefing-2026-12-22.md").read_text(encoding="utf-8")
+    brief.load_text(sample)
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
@@ -66,13 +70,14 @@ def test_pages_fit_and_show_required_labels(site):
         browser = driver.chromium.launch()
         for width in (390, 1440):
             page = browser.new_page(viewport={"width": width, "height": 900})
-            for path in ("", "/briefing", "/stories/1?audience=retail"):
-                page = visit(page, f"{site}/preview/{DAY}{path}")
+            for path in ("/import", f"/preview/{DAY}", f"/preview/{DAY}/check", f"/preview/{DAY}/stories/1?audience=retail"):
+                page = visit(page, f"{site}{path}")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, path)
                 assert page.evaluate("document.fonts.ready.then(() => document.fonts.check('16px \"IBM Plex Sans Thai Looped\"', 'ก'))")
                 text = page.inner_text("body")
-                assert "การลงทุนมีความเสี่ยง" in text and "ใช้ AI ช่วยเขียน" in text and "ข้อมูล ณ 22 ธ.ค. 2569" in text
-                assert "ฉบับร่าง" in text and "{{" not in text
+                assert "การลงทุนมีความเสี่ยง" in text and "ใช้ AI ช่วยเขียน" in text and "{{" not in text
+                if path != "/import":
+                    assert "ฉบับร่าง" in text and "รวบรวมข้อมูลเมื่อ 22 ธ.ค. 2569" in text
             assert "รอทีมจัดการลงทุน" in text
             assert "<b>พาดหัว</b>" in page.inner_text("h1")
             page.click("a.cite")

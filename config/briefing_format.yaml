@@ -1,0 +1,60 @@
+sections:
+  moved: What Moved Markets
+  regional: Regional Radar
+  thailand: Thailand
+  macro: Macro, Central Banks
+  themes: Sector & Thematic
+  names: Single-Name Movers
+  commodities: Commodities, FX
+  credit: Fixed Income, Credit
+  flows: Flows, Positioning
+  calendar: Calendar
+  ideas: Ideas for|Fund Investors|Fund Ideas
+  think: One Thing to Think About
+internal_sections: [ideas]
+opinion: "\\bI would\\b|\\bI'd\\b|\\bmy comments\\b|\\bhold off\\b|\\bavoid\\b|\\bbuy\\b|\\bsell\\b|\\btargets?\\b|phase into|stage into|near neutral|overweight|underweight|\\bfavou?rs\\b|\\bargues? for\\b|support at|^(?:Bottom line: )?Watch\\b|\\bpresent it to clients\\b"
+subjects:
+  - {match: "equal-weight(?: version| S&P 500)?", key: "^SPXEW", label: S&P 500 แบบถ่วงน้ำหนักเท่ากัน}
+  - {match: "S&P 500|S&P", key: "^GSPC", label: S&P 500}
+  - {match: "Russell 2000", key: "^RUT", label: Russell 2000}
+  - {match: "STOXX 600", key: "^STOXX", label: STOXX 600}
+  - {match: "DAX", key: "^GDAXI", label: DAX}
+  - {match: "Nikkei(?: 225)?", key: "^N225", label: Nikkei 225}
+  - {match: "TOPIX", key: "^TOPX", label: TOPIX}
+  - {match: "KOSPI", key: "^KS11", label: KOSPI}
+  - {match: "TAIEX", key: "^TWII", label: TAIEX}
+  - {match: "Hang Seng TECH", key: "HSTECH", label: Hang Seng TECH}
+  - {match: "Hang Seng", key: "^HSI", label: Hang Seng}
+  - {match: "STAR 50", key: "STAR50", label: STAR 50}
+  - {match: "ChiNext", key: "CHINEXT", label: ChiNext}
+  - {match: "VN-Index", key: "VNINDEX", label: VN-Index}
+  - {match: "Nifty(?: 50)?", key: "^NSEI", label: Nifty 50}
+  - {match: "Saudi Arabia", key: "^TASI.SR", label: ดัชนีหุ้นซาอุดีอาระเบีย}
+  - {match: "Brazil", key: "^BVSP", label: Bovespa}
+  - {match: "\\bIPC\\b", key: "^MXX", label: IPC เม็กซิโก}
+  - {match: "\\bSET\\b", key: "^SET.BK", label: SET Index}
+  - {match: "\\bVIX\\b", key: "^VIX", label: ดัชนีความผันผวน VIX}
+  - {match: "10-year real yield", key: fred.DFII10, label: อัตราผลตอบแทนที่แท้จริง 10 ปีของสหรัฐฯ}
+  - {match: "breakeven inflation", key: fred.T10YIE, label: เงินเฟ้อคาดการณ์ 10 ปีของสหรัฐฯ}
+  - {match: "10-year", key: ust.10y, label: อัตราผลตอบแทนพันธบัตรรัฐบาลสหรัฐฯ อายุ 10 ปี}
+  - {match: "30-year", key: ust.30y, label: อัตราผลตอบแทนพันธบัตรรัฐบาลสหรัฐฯ อายุ 30 ปี}
+  - {match: "2-year", key: ust.2y, label: อัตราผลตอบแทนพันธบัตรรัฐบาลสหรัฐฯ อายุ 2 ปี}
+  - {match: "The Fed is at", key: fred.DFEDTAR, label: กรอบดอกเบี้ยนโยบายเฟด}
+  - {match: "(?:BOT|Bank of Thailand): A hold at", key: bot.policy_rate, label: ดอกเบี้ยนโยบายของไทย}
+  - {match: "the ECB at", key: ecb.rate, label: ดอกเบี้ยนโยบายของธนาคารกลางยุโรป}
+  - {match: "the BoJ at", key: boj.rate, label: ดอกเบี้ยนโยบายของธนาคารกลางญี่ปุ่น}
+  - {match: "2s10s", key: calc.curve_2s10s, label: ส่วนต่างผลตอบแทนพันธบัตรสหรัฐฯ 10 ปี ลบ 2 ปี}
+  - {match: "High yield", key: fred.BAMLH0A0HYM2, label: ส่วนต่างผลตอบแทนหุ้นกู้ High Yield สหรัฐฯ}
+  - {match: "investment grade", key: fred.BAMLC0A0CM, label: ส่วนต่างผลตอบแทนหุ้นกู้ Investment Grade สหรัฐฯ}
+  - {match: "\\bWTI\\b", key: "CL=F", label: น้ำมันดิบ WTI (ต่อบาร์เรล)}
+  - {match: "Brent", key: "BZ=F", label: น้ำมันดิบเบรนท์ (ต่อบาร์เรล)}
+  - {match: "\\bGold\\b", key: "GC=F", label: ทองคำ (ต่อออนซ์)}
+  - {match: "\\bsilver\\b", key: "SI=F", label: เงิน (ต่อออนซ์)}
+  - {match: "\\byen\\b", key: "JPY=X", label: เยนต่อดอลลาร์สหรัฐ}
+  - {match: "Baht", key: "THB=X", label: บาทต่อดอลลาร์สหรัฐ}
+  - {match: "Bitcoin", key: "BTC-USD", label: Bitcoin}
+  - {match: "KLA", key: KLAC, label: KLA}
+  - {match: "Applied Materials", key: AMAT, label: Applied Materials}
+  - {match: "\\bLam\\b", key: LRCX, label: Lam Research}
+  - {match: "Alphabet", key: GOOGL, label: Alphabet}
+  - {match: "Anthropic", key: ANT, label: Anthropic}

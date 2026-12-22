@@ -1,46 +1,34 @@
 # Handoff
 
-**Updated**: 22 December 2026. The brief changed on this date. Work is paused until the owner approves the updated plan.
+**Updated**: 22 December 2026. Phase 1 of the new brief is ready for review, except the Gemini half of the model comparison.
 
 ## Run it
 ```sh
 uv sync
-./run-reader.sh                 # local reading model, separate terminal, this computer only
-uv run rw collect
-uv run rw facts
-uv run rw write briefing
-uv run rw write stories
-uv run rw serve                 # http://127.0.0.1:8000
+uv run rw --date 2026-12-22 collect
+uv run rw brief robowealth-files/briefing-2026-12-22.txt
+uv run rw --date 2026-12-22 facts --skip-news
+uv run rw --date 2026-12-22 write stories
+uv run rw serve                 # http://127.0.0.1:8000/preview/2026-12-22
 uv run pytest
 ```
-`rw write ... --replay` rebuilds the pages from saved AI answers, with no key or network. `rw` returns 2 when it finishes with gaps or failed checks.
+The briefing can also be pasted or uploaded at `/import`. `write stories --replay` rebuilds the pages from saved AI answers, with no key or network. `rw` returns 2 when it finishes with gaps or failed checks. `./run-reader.sh` is needed only for `rw facts` without `--skip-news` and for `rw compare local`.
 
-## The brief changed
-`robowealth-files/robowealth-daily-news-prompt.md` replaces the first brief and every earlier decision that conflicts with it. The code below was built for the old brief. The files in `specs/` and the constitution still describe the old brief.
+## Works
+- **Importer**: reads the briefing into claims with value, unit, date, time of day, link and section. Unknown headings and uneven tables are shown to the reviewer. Tested on tab and space layouts.
+- **Fact checker**: compares each claim with Yahoo, US Treasury, FRED, the Bank of Thailand and hand-found second sources. Both known errors are flagged.
+- **Internal panel**: section 11, opinions, targets and support levels appear only under "ภายในเท่านั้น" on `/preview/DATE/check`. They are never stored as facts or sent to the writer.
+- **Lead story**: both versions use confirmed facts, calculations and labelled examples only, and must use the figures that answer the main question.
+- **Robowealth view**: the AI cannot write it. It shows "รอทีมจัดการลงทุน" and counts as a failed check.
+- Prices stop at 08:00 Bangkok on the edition date, and moves are adjusted for dividends and splits.
+- 87 tests pass. Pages were checked at 390 and 1440 px.
 
-### Built and still usable
-- Fact store with sources, periods, formulas and placeholders; calculations, including the hedging and currency examples.
-- Sources: Yahoo Finance, US Treasury, FRED, RSS, two CSV files. EDGAR is written but untested.
-- Local article reader that never stores article text and drops figures that do not match the article.
-- Writing layer: Gemini, local model and saved answers, with correction rounds.
-- Checks: uncited figures, number words, advice wording, wrong direction, misplaced values, length, empty view.
-- Draft story pages in the Robowealth style, chart, citations, bundled Thai font. 66 tests pass.
-
-### Must change
-- The AI must stop writing the Robowealth view. An empty view shows "รอทีมจัดการลงทุน".
-- The pasted briefing becomes the main input: importer, status per fact, two-source rule, list of weak sources.
-- Every figure needs its own as-of time on screen. Today's table mixes US closes of 21 December with Asian closes of 22 December without saying so.
-- Relevance tags, a disclosure when a story is about the maker of the AI model, and the new episode rules.
-- Specs, constitution and tasks must be rewritten to match.
-
-### To switch off
-- The AI-written 12-section briefing page, including "ธีมที่ควรชั่งน้ำหนัก". The new brief does not ask for it. The code stays, unused.
-
-### Not started
-- Importer, fact status, internal-only panel, model comparison on 10 stories, news API choice, review and approval, video, voice, scoring, themes, turning points, backtest, news change, reminders, scheduler, JSON API, `make demo`.
+## Off or not started
+- The AI-written 12-section page is off (`briefing_page` in `config/config.yaml`).
+- Not started: the form for writing the view, approval, video, voice, news API choice, scoring, themes, turning points, reminders, scheduler, JSON API, `make demo`. The section 11 leak test must also cover scripts and the API once they exist.
 
 ## Updated phases, with a stop after each
-1. Importer and fact checker, model comparison, then the 22 December lead story end to end.
+1. Done except the Gemini half of the model comparison: importer, fact checker and the 22 December lead story.
 2. Video pilot of 3 to 4 minutes from the sample script.
 3. Full retail episode, review screen and approval.
 4. Institutional episode, live sources, scoring, fund holders, feed.
@@ -48,18 +36,21 @@ uv run pytest
 6. Scheduler, JSON API, README, demo script.
 
 ## Findings
-- The briefing gives the SET close as 1,441.74, up 0.73%. Yahoo gives 1,451.74, and Kaohoon's 22 December midday report (1,453.90, up 2.16) implies the same. The importer must flag this as a conflict.
-- Gemini's free tier allows 20 requests a day for each strong model. Today's are spent. `gemini-3.5-flash-lite` wrote the current drafts, and its Thai is weaker.
-- The institutional draft still fails two checks: 298 words instead of 300, and one misplaced figure. The briefing draft fails one.
-- A cited cause is checked for having a news source, not for whether that source supports the sentence.
-- Yahoo gives only the latest close for SET Index and SET50, so they have no history for charts or signals.
+- The briefing gives the SET close as 1,441.74. Yahoo gives 1,451.74, and Friday's 1,441.21 plus the reported 10.53 rise is also 1,451.74. The page marks it as a conflict.
+- Friday's 34.17 baht was the day's weakest point, not the close. Yahoo's close is 34.03.
+- KLA was down 5.2% at 10:04 in New York and closed down 3.78%.
+- The House has since passed the China chip bill, 331 to 0. The briefing was written before that.
+- Gemini allows 20 free requests a day for each strong model. Today's were spent by testing. The current drafts come from `gemini-3.5-flash-lite`: correct on the figures, but stiff, and the retail version barely says what happened that day.
+- The local model made factual errors in 7 of 10 test stories. See `docs/model-comparison.md`.
+- Automatic checks do not catch a wrong company name or an unsupported cause. A person must read every draft.
+- A match between the briefing and Yahoo counts as two sources, although both may come from the same exchange feed.
 - Chromium fails about 1 page load in 150 on this computer, even on an empty page. Video rendering needs a retry.
-- The installed Ollama lacks its runner program, so `run-reader.sh` uses the `llama-server` and Qwen3.5-9B already here.
 
 ## Not confirmed
 - News sites' terms have not been read; several links in `config/sources.yaml` are only home pages.
 - SEC Thailand and Bank of Thailand endpoints: their portals refused my requests.
-- The date of the BOT meeting comes from a news site, not from the BOT.
+- The Commerce Ministry's site did not respond, so Thai inflation rests on two news reports of its figure.
+- The date of the figures on several cited news pages, where the link has no date.
 - ElevenLabs v4 credit rate, and whether Bua costs extra.
 
 ## Needed from the owner

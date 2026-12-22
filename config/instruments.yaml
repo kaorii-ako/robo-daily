@@ -3,7 +3,7 @@ groups:
   us:
     market: US
     unit: index
-    items: {"^GSPC": S&P 500, "RSP": S&P 500 แบบถ่วงน้ำหนักเท่ากัน (ETF RSP), "^IXIC": Nasdaq Composite, "^NDX": Nasdaq-100, "^DJI": Dow Jones, "^RUT": Russell 2000, "^SOX": ดัชนีหุ้นชิป SOX, "^VIX": ดัชนีความผันผวน VIX}
+    items: {"^GSPC": S&P 500, "^SPXEW": S&P 500 แบบถ่วงน้ำหนักเท่ากัน, "RSP": S&P 500 แบบถ่วงน้ำหนักเท่ากัน (ETF RSP), "^IXIC": Nasdaq Composite, "^NDX": Nasdaq-100, "^DJI": Dow Jones, "^RUT": Russell 2000, "^SOX": ดัชนีหุ้นชิป SOX, "^VIX": ดัชนีความผันผวน VIX}
   europe:
     market: EU
     unit: index

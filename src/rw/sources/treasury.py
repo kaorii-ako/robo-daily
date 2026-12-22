@@ -1,6 +1,5 @@
 import xml.etree.ElementTree as ET
 
-from rw.config import today
 from rw.sources.base import Observation, Result, SourceUnavailable, get
 
 BASE = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
@@ -18,11 +17,11 @@ def rows(month):
     return sorted(found, key=lambda cells: cells["NEW_DATE"])
 
 
-def fetch():
-    day = today()
+def fetch(until):
+    day = until.date()
     month = f"{day:%Y%m}"
     before = f"{day.year - (day.month == 1)}{(day.month - 2) % 12 + 1:02}"
-    table = rows(before) + rows(month)
+    table = [r for r in rows(before) + rows(month) if r["NEW_DATE"][:10] < day.isoformat()]
     if len(table) < 2:
         raise SourceUnavailable("กระทรวงการคลังสหรัฐฯ ไม่มีข้อมูลล่าสุด")
     last, previous = table[-1], table[-2]

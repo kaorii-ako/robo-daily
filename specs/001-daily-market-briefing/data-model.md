@@ -47,8 +47,9 @@ One version of a story for one audience.
 - `Text.audience`: `retail` or `institutional`; one text per story and audience.
 - `Text.excerpt`: at most 2 sentences.
 - `Text.word_count`: retail 120 to 180, institutional 300 to 500; from config. Counts model-written sections 2 to 7, not headings, tables, the view or the fund block.
-- `Text.view`: may be empty in draft, must not be empty at publication.
-- `Text.view_origin`: `ai_draft` or `human`.
+- `Text.view`: written by a person only. It may be empty in draft but not at publication.
+- `Fact.status`: `confirmed`, `single_source`, `conflict` or `unverified`. `Fact.moment`: `close`, `open`, `intraday`, `midday` or `afternoon`. `Fact.evidence` lists what agreed or disagreed.
+- Claims from the briefing are facts of kind `briefing`. Advice and opinions are never stored as facts.
 
 Texts and briefings also store the model that wrote them and the checks they failed.
 

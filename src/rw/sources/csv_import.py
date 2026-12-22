@@ -1,6 +1,6 @@
 import csv
 
-from rw.config import ROOT, today
+from rw.config import ROOT
 from rw.sources.base import Observation, Result
 
 
@@ -24,7 +24,7 @@ def checked(name, required):
     return good, gaps
 
 
-def fetch():
+def fetch(until):
     result = Result()
     rows, gaps = checked("economy.csv", ["key", "metric", "period", "value", "unit", "source_name", "source_url", "published_at"])
     result.gaps += gaps
@@ -45,7 +45,7 @@ def fetch():
     rows, gaps = checked("calendar.csv", ["date", "event", "country", "source_name", "source_url"])
     result.gaps += gaps
     for number, row in enumerate(rows, 1):
-        if row["date"] < today().isoformat():
+        if row["date"] < until.date().isoformat():
             continue
         result.observations.append(
             Observation(

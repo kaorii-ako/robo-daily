@@ -14,11 +14,11 @@ def fig(number, evidence=RATE, **changes):
     return Figure(number=number, evidence=evidence, **(values | changes))
 
 
-def broken():
+def broken(until):
     raise SourceUnavailable("เครือข่ายล่ม")
 
 
-def working():
+def working(until):
     return Result(
         observations=[Observation("ust.10y", "ผลตอบแทน", "5.02", "pct", "2026-12-21", "treasury", "https://example.com")],
         articles=[{"source": "cnbc_top", "url": "https://example.com/a", "headline": "Yields rise", "published_at": f"{DAY}T01:00:00+00:00"}],

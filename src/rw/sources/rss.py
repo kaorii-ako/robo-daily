@@ -25,7 +25,7 @@ def read(key, spec):
     return found
 
 
-def fetch():
+def fetch(until):
     feeds, result = {k: v for k, v in load("sources").items() if v.get("feed")}, Result()
     with ThreadPoolExecutor(6) as pool:
         jobs = {key: pool.submit(read, key, spec) for key, spec in feeds.items()}

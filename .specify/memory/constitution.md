@@ -8,7 +8,8 @@ Every number, date and factual claim shown or spoken MUST come from a stored fac
 URL, publication date and data period. The writing model MUST refer to facts by placeholder and MUST NOT
 write figures itself, whether as digits, Thai digits or number words. Calculated and hypothetical figures
 MUST be produced by code, keep their formula and inputs, and be labelled as estimates or examples.
-Missing data MUST be shown as missing and never estimated.
+Missing data MUST be shown as missing and never estimated. A figure in the cold open, the lead story or on a
+number card needs one primary source or two independent sources. Every figure carries its own as-of time.
 
 Rationale: one wrong or untraceable number destroys trust in a financial product.
 
@@ -17,14 +18,16 @@ Rationale: one wrong or untraceable number destroys trust in a financial product
 No output may contain a buy, sell or hold call, a price target, allocation advice or a promise of return.
 This includes the Robowealth view, the themes section and house views. Blocked phrases are allowed only
 inside a direct quotation with a citation. Fund names appear as information, never as suggestions.
+Advice and opinions in the morning briefing stay in the reviewer's internal panel and MUST NOT reach a page,
+script or API response.
 
 Rationale: the reader decides, and advice is a regulated activity.
 
 ### III. A Named Person Approves
 
-Nothing publishes without a recorded approval by a named person. The AI may draft every section, including
-the Robowealth view, but that view MUST be labelled an AI draft until approved and MUST NOT be empty at
-publication. Any edit after approval MUST return the item to draft and mark dependent video as outdated.
+Nothing publishes without a recorded approval by a named person. The Robowealth view MUST be
+written by a person on the management team. The AI MUST NOT write, guess or complete it, and an empty view
+blocks publication. Any edit after approval MUST return the item to draft and mark dependent video as outdated.
 
 ### IV. Respect Sources
 
@@ -70,4 +73,4 @@ change and updates to affected documents. Removing or redefining a principle is 
 is minor, and rewording is a patch. Each phase review checks compliance, and any exception is recorded in
 the plan's Complexity Tracking table.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-22
+**Version**: 2.0.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-22

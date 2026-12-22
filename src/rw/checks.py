@@ -149,8 +149,20 @@ def check_length(audience, words):
     return []
 
 
+def leaks(text, words):
+    plain = squeeze(text)
+    return [f"พบชื่อจากส่วนที่ใช้ภายในเท่านั้น “{word}”" for word in words if squeeze(word) in plain]
+
+
+def disclosure(model, text):
+    for maker, spec in settings()["disclosures"].items():
+        if model.lower().startswith(maker) and any(name.lower() in text.lower() for name in spec["names"]):
+            return spec["text"]
+    return None
+
+
 def check_view(view):
-    return [] if any(block["text"].strip() for block in view) else ["มุมมองของ Robowealth: ยังว่างอยู่"]
+    return [] if any(block["text"].strip() for block in view) else ["มุมมองของ Robowealth: รอทีมจัดการลงทุน"]
 
 
 def spelling_notes(text):

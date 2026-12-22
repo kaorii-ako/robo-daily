@@ -2,7 +2,7 @@ from datetime import datetime, time, timedelta
 
 import yfinance
 
-from rw.config import load, tz
+from rw.config import load
 from rw.sources.base import Observation, Result, SourceUnavailable
 
 
@@ -17,19 +17,20 @@ def page(symbol):
     return f"https://finance.yahoo.com/quote/{symbol}"
 
 
-def closed_sessions(history, market):
+def closed_sessions(history, market, until):
     history = history.dropna(subset=["Close"])
-    if market == "ALWAYS" or history.empty:
+    if history.empty:
         return history
-    last = history.index[-1]
+    if market == "ALWAYS":
+        return history[[stamp.date() < until.date() for stamp in history.index]]
     hour, minute = map(int, load("instruments")["close_times"][market].split(":"))
-    closes = datetime.combine(last.date(), time(hour, minute), last.tzinfo) + timedelta(minutes=15)
-    return history if datetime.now(last.tzinfo) >= closes else history.iloc[:-1]
+    done = [datetime.combine(s.date(), time(hour, minute), s.tzinfo) + timedelta(minutes=15) <= until for s in history.index]
+    return history[done]
 
 
 def fetch_one(symbol):
     ticker = yfinance.Ticker(symbol)
-    history = ticker.history(period="3mo", auto_adjust=False)
+    history = ticker.history(period="3mo", auto_adjust=True)
     previous = None
     if len(history) == 1:
         try:
@@ -39,7 +40,7 @@ def fetch_one(symbol):
     return history, previous
 
 
-def fetch():
+def fetch(until):
     from concurrent.futures import ThreadPoolExecutor
 
     result, entries, last_only = Result(), list(instruments()), []
@@ -48,7 +49,7 @@ def fetch():
     for (symbol, label, _, spec), job in jobs:
         try:
             history, previous = job.result()
-            history = closed_sessions(history, spec["market"])
+            history = closed_sessions(history, spec["market"], until)
             if history.empty and previous and spec["market"] == "BK":
                 last_only.append((symbol, label, spec, previous))
                 continue
@@ -62,8 +63,6 @@ def fetch():
         if len(days) > 1:
             previous = days[-2][1]
         as_of = days[-1][0]
-        if spec["market"] == "ALWAYS":
-            as_of = f"{as_of} {datetime.now(tz()):%H:%M}"
         result.observations.append(
             Observation(
                 key=f"px.{symbol}",

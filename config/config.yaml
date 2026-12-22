@@ -1,11 +1,13 @@
 timezone: Asia/Bangkok
 data_dir: data
+data_cutoff: "08:00"
+briefing_page: false
 labels:
   disclaimer: การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจ ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน
   ai: จัดทำโดยใช้ AI ช่วยเขียน และต้องผ่านการอนุมัติจากทีมงานก่อนเผยแพร่
   demo: ข้อมูลสำหรับสาธิตเท่านั้น
-  view_draft: ร่างโดย AI รอทีมจัดการลงทุนอนุมัติ
   view_empty: รอทีมจัดการลงทุน
+  internal: ภายในเท่านั้น
   not_found: ไม่พบข้อมูล
 lengths:
   retail: [120, 180]
@@ -25,3 +27,8 @@ reader:
   parallel: 3
   max_chars: 6000
 news_max_age_hours: 36
+
+tolerance: {move: 0.05, pct: 0.03, index: 0.001, usd: 0.005, rate: 0.003, thb: 0.001}
+disclosures:
+  gemini: {names: [Alphabet, Google, GOOGL, GOOG], text: "เรื่องนี้เกี่ยวข้องกับ Alphabet ซึ่งเป็นผู้พัฒนาโมเดล AI ที่ใช้ช่วยเขียนบทวิเคราะห์นี้"}
+  qwen: {names: [Alibaba, BABA], text: "เรื่องนี้เกี่ยวข้องกับ Alibaba ซึ่งเป็นผู้พัฒนาโมเดล AI ที่ใช้ช่วยเขียนบทวิเคราะห์นี้"}

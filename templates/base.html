@@ -23,7 +23,7 @@
 </main>
 <footer>
   <p><strong>{{ labels.disclaimer }}</strong></p>
-  <p>{{ labels.ai }}<br>{{ labels.demo }}<br>ข้อมูล ณ {{ as_of }}</p>
+  <p>{{ labels.ai }}<br>{{ labels.demo }}{% if as_of %}<br>รวบรวมข้อมูลเมื่อ {{ as_of }}{% endif %}</p>
 </footer>
 </body>
 </html>

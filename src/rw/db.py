@@ -8,11 +8,11 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, vali
 from rw.config import data_dir
 
 LICENCES = ("cleared", "demo_only", "unknown")
-FACT_KINDS = ("observed", "reported", "calculated", "hypothetical")
+FACT_KINDS = ("observed", "reported", "calculated", "hypothetical", "briefing")
+FACT_STATUSES = ("confirmed", "single_source", "conflict", "unverified")
 STATUSES = ("draft", "reviewed", "approved", "published")
 STORY_KINDS = ("equity_th", "equity_us", "fund", "theme")
 AUDIENCES = ("retail", "institutional")
-VIEW_ORIGINS = ("ai_draft", "human")
 
 
 def one_of(column, values):
@@ -67,6 +67,7 @@ class Fact(Base):
     __table_args__ = (
         UniqueConstraint("snapshot_id", "ref"),
         one_of("kind", FACT_KINDS),
+        one_of("status", FACT_STATUSES),
         CheckConstraint("kind NOT IN ('observed','reported') OR source_url IS NOT NULL", name="source_url_required"),
         CheckConstraint("kind != 'reported' OR published_at IS NOT NULL", name="published_at_required"),
         CheckConstraint("kind NOT IN ('calculated','hypothetical') OR formula IS NOT NULL", name="formula_required"),
@@ -87,7 +88,11 @@ class Fact(Base):
     published_at: Mapped[datetime | None]
     formula: Mapped[str | None]
     inputs: Mapped[list] = mapped_column(default=list)
-    conflict_group: Mapped[str | None]
+    status: Mapped[str] = mapped_column(default="unverified")
+    moment: Mapped[str] = mapped_column(default="")
+    section: Mapped[str] = mapped_column(default="")
+    notes: Mapped[list] = mapped_column(default=list)
+    evidence: Mapped[list] = mapped_column(default=list)
 
     @validates("value")
     def _value(self, _, value):
@@ -136,7 +141,6 @@ class Text(Item, Base):
         UniqueConstraint("story_id", "audience"),
         one_of("audience", AUDIENCES),
         one_of("status", STATUSES),
-        one_of("view_origin", VIEW_ORIGINS),
     )
     story_id: Mapped[int] = mapped_column(ForeignKey("story.id"))
     audience: Mapped[str]
@@ -145,7 +149,6 @@ class Text(Item, Base):
     word_count: Mapped[int]
     body: Mapped[dict]
     view: Mapped[list] = mapped_column(default=list)
-    view_origin: Mapped[str] = mapped_column(default="ai_draft")
     model: Mapped[str]
 
 

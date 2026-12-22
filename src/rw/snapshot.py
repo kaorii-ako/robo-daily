@@ -1,9 +1,9 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
-from datetime import datetime
+from datetime import date, datetime, time
 
-from rw.config import data_dir
+from rw.config import data_dir, settings, tz
 from rw.sources import csv_import, edgar, fred, rss, treasury, yfinance
 from rw.sources.base import Result
 
@@ -35,8 +35,10 @@ def read(edition, name):
 def collect(edition, sources=None):
     started, combined, statuses = datetime.now(), Result(), {}
     sources = sources or LIVE
+    cutoff = datetime.combine(date.fromisoformat(str(edition)), time.fromisoformat(settings()["data_cutoff"]), tz())
+    until = min(cutoff, datetime.now(tz()))
     with ThreadPoolExecutor(len(sources)) as pool:
-        jobs = {name: pool.submit(fetch) for name, fetch in sources.items()}
+        jobs = {name: pool.submit(fetch, until) for name, fetch in sources.items()}
     for name, job in jobs.items():
         try:
             part = job.result()
@@ -49,6 +51,7 @@ def collect(edition, sources=None):
             getattr(combined, field).extend(getattr(part, field))
     content = asdict(combined) | {
         "edition": str(edition),
+        "until": until.isoformat(),
         "started_at": started.isoformat(),
         "finished_at": datetime.now().isoformat(),
         "sources": statuses,

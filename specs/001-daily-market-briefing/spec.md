@@ -11,6 +11,10 @@ and [retail script](../../docs/reference/sample-retail-script-2026-12-22.md)
 
 ## Clarifications
 
+### Session 2026-12-22, second brief
+
+`robowealth-files/robowealth-daily-news-prompt.md` replaces the first brief. It overrides the first session below: a person writes the Robowealth view, the pasted briefing is the main input, and the 12-section page is switched off. Its sections on themes, turning points, news change and reminders are requirements as written there.
+
 ### Session 2026-12-22
 
 - Q: What should the demo be based on? → A: A working live flow: fetch data, AI writes text and script, voice, video. A saved live run becomes the offline demo.
@@ -32,7 +36,7 @@ every figure to its source.
 
 **Acceptance Scenarios**:
 
-1. **Given** a completed collection, **When** the briefing is generated, **Then** all 12 sections appear in Thai, each with cited facts or a plain statement of what was not found.
+1. **Given** the 22 December briefing, **When** it is imported, **Then** the equal-weight S&P 500 and KLA problems are flagged and section 11 appears only in the internal panel.
 2. **Given** a chosen story, **When** texts are generated, **Then** a retail and an institutional version exist, share the same facts, and meet their length ranges.
 3. **Given** a draft with an uncited figure, a number written in words, or a buy or sell phrase, **When** it is checked, **Then** it is rejected with the reason and location.
 4. **Given** two sources that disagree on a figure, **When** the briefing is generated, **Then** both are shown with a conflict mark.
@@ -128,12 +132,13 @@ The edition prepares itself each morning, approved text goes live at 07:00, and 
 
 **Writing**
 
-- **FR-011**: The system MUST produce one Thai briefing per day with a bottom line, market status and the 12 sections of the sample, with section 11 as "themes to weigh".
+- **FR-011**: The system MUST import the pasted or uploaded morning briefing, mark every claim `confirmed`, `single_source`, `conflict` or `unverified`, and show the reviewer anything it could not read.
+- **FR-011a**: The lead story MUST use only confirmed facts, their calculations and labelled examples. Briefing section 11 and opinions MUST stay in the internal panel.
 - **FR-012**: Each story MUST have a retail text of 120 to 180 Thai words and an institutional text of 300 to 500 with a data table, in the eight-section structure.
 - **FR-013**: Each episode MUST be built around one main question, and each story chapter MUST answer its own question and say why it matters to a Thai fund investor.
 - **FR-014**: Retail scripts MUST follow the sample's spoken style: short polite sentences, terms explained once, a worked example where useful, and a lead-in to the next chapter.
 - **FR-015**: Scripts MUST be planned as a rundown, written chapter by chapter with a summary of what was already said, then checked as a whole for repetition.
-- **FR-016**: The Robowealth view MUST be drafted by the AI, labelled as an AI draft until approved, and editable by the reviewer.
+- **FR-016**: The Robowealth view MUST be written by a person in the review screen. An empty view shows "รอทีมจัดการลงทุน" and blocks publishing.
 
 **Checks and approval**
 
@@ -178,7 +183,7 @@ The edition prepares itself each morning, approved text goes live at 07:00, and 
 - **Source**: where data comes from, with its terms and licence status.
 - **Fact**: one figure or claim with its citation, period and kind.
 - **Story**: one event or theme, with score, texts and status.
-- **Briefing**: the day's 12-section page.
+- **Briefing claim**: a statement or figure from the pasted briefing, with its section, time, status and evidence.
 - **Episode, Chapter, Segment, Voice clip**: the video and its parts.
 - **Approval**: who approved which exact version, and when.
 - **Fund holding**: a Thai fund's reported position in a security.

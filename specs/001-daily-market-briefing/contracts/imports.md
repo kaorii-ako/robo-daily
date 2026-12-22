@@ -13,3 +13,5 @@ CSV files are UTF-8 with a header row. Dates are `YYYY-MM-DD`. A row without a s
 future export uses the `fund_holdings.csv` columns.
 
 Manual voice clips go in `data/voice/<date>/<audience>/in/` as `001.mp3`, `002.mp3` and so on, matching the exported text files.
+
+`imports/evidence.csv` holds second sources found by hand: key, value, unit, period, moment, source_name, source_url, published_at. Site quality is set in `config/source_quality.yaml`; a site not listed there never confirms a fact.

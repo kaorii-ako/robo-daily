@@ -9,7 +9,8 @@
 {% for s in sections %}<section class="card"><h2>{{ s.heading }}</h2>{{ parts.blocks(s.blocks) }}</section>{% endfor %}
 {% if table %}<section class="card"><h2>ตารางข้อมูล</h2>{{ parts.table(table) }}</section>{% endif %}
 <section class="card"><h2>มุมมองของ Robowealth</h2>
-{% if view %}{% if view_draft %}<span class="tag">{{ labels.view_draft }}</span>{% endif %}{{ parts.blocks(view) }}{% else %}<p class="gap">{{ labels.view_empty }}</p>{% endif %}</section>
+{% if view %}{{ parts.blocks(view) }}{% else %}<p class="gap">{{ labels.view_empty }}</p>{% endif %}</section>
+{% if disclosure %}<p class="gap">{{ disclosure }}</p>{% endif %}
 </article>
 {{ parts.sources(citations) }}
 {% endblock %}

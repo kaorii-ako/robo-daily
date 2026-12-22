@@ -4,7 +4,7 @@ from rw.sources.base import Observation, Result, SourceUnavailable, get
 COMPANIES = {"AAPL": 320193, "MSFT": 789019, "NVDA": 1045810, "GOOGL": 1652044, "AMZN": 1018724, "META": 1326801}
 
 
-def fetch():
+def fetch(until):
     contact = secret("EDGAR_CONTACT_EMAIL")
     if not contact:
         raise SourceUnavailable("ยังไม่ได้ตั้งค่า EDGAR_CONTACT_EMAIL")

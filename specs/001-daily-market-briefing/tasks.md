@@ -8,6 +8,18 @@
 
 **Format**: `[ID] [P?] [Story] Description`. `[P]` means it can run alongside its neighbours. Field rules are in data-model.md.
 
+## Second brief, Phase 1
+
+These replace every task below that conflicts with the new brief. Later phases follow HANDOFF.md until their tasks are rewritten at the start of each phase.
+
+- [x] N01 Import a pasted or uploaded briefing in src/rw/brief.py, src/rw/web.py and config/briefing_format.yaml
+- [x] N02 Mark each claim by source quality and agreement in src/rw/verify.py and config/source_quality.yaml
+- [x] N03 Keep advice and opinions in the internal panel, with leak tests in tests/test_brief.py
+- [x] N04 Remove AI writing of the Robowealth view
+- [x] N05 Add Thai headline inflation and the official Bank of Thailand meeting date
+- [x] N06 Rebuild the lead story from confirmed facts in both versions
+- [ ] N07 Compare the local model with a strong Gemini model on 10 stories and let the owner choose
+
 ## Phase 1: Setup
 
 - [x] T001 Create the package, dependencies and `rw` command in pyproject.toml and src/rw/cli.py per contracts/cli.md

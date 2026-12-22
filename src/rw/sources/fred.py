@@ -11,7 +11,7 @@ def series(name):
     return [(row[0], float(row[1])) for row in list(csv.reader(io.StringIO(text)))[1:] if row[1] not in ("", ".")]
 
 
-def fetch():
+def fetch(until):
     book, result = load("instruments")["fred"], Result()
     with ThreadPoolExecutor(5) as pool:
         jobs = {name: pool.submit(series, name) for name in [*book, "DGS10"]}
@@ -22,12 +22,15 @@ def fetch():
             result.gaps.append(f"FRED: {name} ({str(error)[:80]})")
             continue
         if name == "DGS10":
-            result.points += [{"series": "ust.10y", "day": d, "value": v, "volume": None} for d, v in data[-260:]]
+            result.points += [{"series": "ust.10y", "day": d, "value": v, "volume": None} for d, v in data[-260:] if d < until.date().isoformat()]
             continue
         spec = book[name]
         if spec.get("yoy"):
             by_day = dict(data)
             data = [(d, round((v / by_day[p] - 1) * 100, 2)) for d, v in data[-14:] if (p := f"{int(d[:4]) - 1}{d[4:]}") in by_day]
+        else:
+            data = [(d, v) for d, v in data if d < until.date().isoformat()]
+            result.points += [{"series": f"fred.{name}", "day": d, "value": v, "volume": None} for d, v in data[-120:]]
         value, previous = data[-1], data[-2]
         result.observations.append(
             Observation(

@@ -2,6 +2,7 @@
 {% block content %}
 <div class="lead"><h1>ฉบับวันที่ {{ thai_day }}</h1></div>
 {% if has_briefing %}<section class="card"><h2><a href="/preview/{{ day }}/briefing">สรุปตลาดเช้า</a></h2><p>ภาพรวมตลาดทั้งวันใน 12 หัวข้อ</p></section>{% endif %}
+{% if imported %}<section class="card"><h2><a href="/preview/{{ day }}/check">ตรวจบรีฟเช้า</a></h2><p>ดูว่าข้อมูลใดยืนยันแล้ว ขัดแย้ง หรือยังไม่มีแหล่งที่เชื่อถือได้</p></section>{% else %}<section class="card"><h2><a href="/import">นำเข้าบรีฟเช้า</a></h2><p>วางข้อความหรือเลือกไฟล์บรีฟ</p></section>{% endif %}
 {% for s in stories %}<section class="card"><h2><a href="/preview/{{ day }}/stories/{{ s.rank }}?audience=retail">{{ s.headline }}</a></h2><p>{{ s.excerpt }}</p></section>{% endfor %}
 {% if not has_briefing and not stories %}<section class="card"><p>ยังไม่มีเนื้อหาของวันนี้</p></section>{% endif %}
 {% endblock %}
