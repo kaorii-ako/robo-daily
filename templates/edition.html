@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="lead"><h1>ฉบับวันที่ {{ thai_day }}</h1></div>
+<section class="card"><h2><a href="/preview/{{ day }}/team">หน้าสำหรับทีม Robowealth</a></h2><p>เนื้อหาแต่ละกลุ่มลูกค้า และเรื่องที่ต้องให้ทีมตัดสินใจ</p></section>
 {% if has_briefing %}<section class="card"><h2><a href="/preview/{{ day }}/briefing">สรุปตลาดเช้า</a></h2><p>ภาพรวมตลาดทั้งวันใน 12 หัวข้อ</p></section>{% endif %}
 {% if imported %}<section class="card"><h2><a href="/preview/{{ day }}/check">ตรวจบรีฟเช้า</a></h2><p>ดูว่าข้อมูลใดยืนยันแล้ว ขัดแย้ง หรือยังไม่มีแหล่งที่เชื่อถือได้</p></section>{% else %}<section class="card"><h2><a href="/import">นำเข้าบรีฟเช้า</a></h2><p>วางข้อความหรือเลือกไฟล์บรีฟ</p></section>{% endif %}
 {% for s in stories %}<section class="card"><h2><a href="/preview/{{ day }}/stories/{{ s.rank }}?audience=retail">{{ s.headline }}</a></h2><p>{{ s.excerpt }}</p></section>{% endfor %}

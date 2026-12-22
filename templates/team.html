@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% import "_parts.html" as parts %}
+{% block content %}
+{% set t = company.team %}
+<div class="lead"><h1>{{ t.title }}</h1><p>{{ t.intro }}</p><div class="chips"><span class="chip">ฉบับ {{ thai_day }}</span><span class="chip">ต้นแบบสำหรับทีม Robowealth</span></div></div>
+<section class="card"><h2>เปิดอ่านตามกลุ่มลูกค้า</h2><ul class="claims">
+<li><a href="/preview/{{ day }}/stories/1?audience=retail"><strong>ผู้ลงทุนรายย่อย</strong></a><p>ภาษาง่าย อธิบายศัพท์ อ่านจบได้เร็ว</p></li>
+<li><a href="/preview/{{ day }}/adviser"><strong>ผู้แนะนำการลงทุน</strong></a><p>คำถามที่ลูกค้าอาจถาม พร้อมคำตอบและที่มา</p></li>
+<li><a href="/preview/{{ day }}/stories/1?audience=institutional"><strong>ลูกค้าสถาบัน</strong></a><p>ข้อมูลแน่น มีตารางและวิธีคำนวณ</p></li></ul></section>
+<section class="card"><h2>ต่อยอดจากสิ่งที่บริษัทมีอยู่</h2><ul class="claims">{% for f in t.fits %}<li><strong>{{ f.adds }}</strong><p>ต่อยอดจาก: {{ f.have }} (<a href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ f.source }}</a>)</p></li>{% endfor %}</ul></section>
+<section class="card"><h2>สิ่งที่อยากขอจากทีม</h2><ul class="claims">{% for n in t.needs %}<li><strong>{{ n.ask }}</strong><p>น่าจะเป็น: {{ n.team }}</p></li>{% endfor %}</ul></section>
+<section class="card"><h2>ทำได้แล้ว</h2><ul>{% for x in t.done %}<li>{{ x }}</li>{% endfor %}</ul></section>
+<section class="card"><h2>ยังไม่เสร็จ</h2><ul>{% for x in t.not_done %}<li>{{ x }}</li>{% endfor %}</ul></section>
+{% endblock %}

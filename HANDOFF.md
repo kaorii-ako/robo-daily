@@ -23,8 +23,14 @@ The briefing can also be pasted or uploaded at `/import`. `write stories --repla
 - Prices stop at 08:00 Bangkok on the edition date, and moves are adjusted for dividends and splits.
 - 87 tests pass. Pages were checked at 390 and 1440 px.
 
+## Company pages
+- `config/company.yaml` holds the adviser page, the team page and the links to robowealth.co.th. The adviser text was written by AI, is tied to this lead story, and must be rewritten when the story changes.
+- The adviser page refuses figures that are not confirmed. `uv run rw --date 2026-12-22 export FOLDER` writes the shareable pages and stops if internal content or links are found.
+- The site's terms ban unapproved bots and copying its content. Only link to it. Do not read it automatically again without written permission.
+- Robowealth's published 2026 themes (China technology, rare earths, mining, energy, defence; Positioning, 16 February 2026) are a starting point for Phase 5. Never use them to fill the Robowealth view.
+
 ## Online draft
-- Vercel project `robo-daily-draft`: a preview of the two story pages only, behind a Vercel login. The check page is never uploaded, because it shows section 11.
+- Vercel project `robo-daily-draft`: a preview of the team, adviser and two story pages only, behind a Vercel login. The check page is never uploaded, because it shows section 11.
 - Colleagues use a share link that ends on 21 January 2027. The link is a secret, so it is not written here. It can be revoked in Vercel.
 - https://robo-daily-draft.vercel.app is public and holds only a blank placeholder. Never use `vercel deploy --prod` for drafts.
 

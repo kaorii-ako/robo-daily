@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% import "_parts.html" as parts %}
+{% block switch %}{{ parts.switch(day, 1, "adviser") }}{% endblock %}
+{% block content %}
+<div class="lead"><h1>{{ page.title }}</h1><p>{{ page.intro }}</p><div class="chips"><span class="chip">สำหรับผู้แนะนำการลงทุน</span><span class="chip">{{ thai_day }}</span></div></div>
+<section class="card"><h2>สรุปสั้น</h2>{{ parts.blocks(short) }}</section>
+<section class="card"><h2>คำถามที่ลูกค้าอาจถาม</h2>
+{% for q in questions %}<details{% if loop.first %} open{% endif %}><summary><strong>{{ q.ask }}</strong></summary>{{ parts.blocks(q.answer) }}</details>{% endfor %}</section>
+<section class="card"><h2>ถามลูกค้ากลับ</h2><ul>{% for t in page.ask_client %}<li>{{ t }}</li>{% endfor %}</ul></section>
+<section class="card"><h2>เช็กในหนังสือชี้ชวนก่อนคุย</h2><ul>{% for t in page.factsheet %}<li>{{ t }}</li>{% endfor %}</ul></section>
+{{ parts.company_links(company) }}
+<p class="notice">{{ page.care }}</p>
+{{ parts.sources(citations) }}
+{% endblock %}

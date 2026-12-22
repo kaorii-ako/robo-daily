@@ -69,6 +69,14 @@ def compare(args):
         print(number, result.get("model", ""), result.get("seconds", ""), result.get("error") or result["problems"] or "ผ่าน")
 
 
+def export(args):
+    from pathlib import Path
+
+    from rw.export import run
+
+    print("ส่งออกแล้ว:", ", ".join(run(args.date, Path(args.folder))))
+
+
 def serve(args):
     import uvicorn
 
@@ -94,6 +102,9 @@ def main():
     command = commands.add_parser("compare")
     command.add_argument("provider", choices=["local", "gemini"])
     command.set_defaults(run=compare)
+    command = commands.add_parser("export")
+    command.add_argument("folder")
+    command.set_defaults(run=export)
     command = commands.add_parser("serve")
     command.add_argument("--port", type=int, default=8000)
     command.set_defaults(run=serve)

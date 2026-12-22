@@ -1,6 +1,5 @@
 {% extends "base.html" %}{% import "_parts.html" as parts %}
-{% block switch %}<nav class="switch" aria-label="เลือกฉบับ">
-{% for key, name in (("retail", "รายย่อย"), ("institutional", "สถาบัน")) %}<a href="/preview/{{ day }}/stories/{{ rank }}?audience={{ key }}"{% if key == audience %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>{% endblock %}
+{% block switch %}{{ parts.switch(day, rank, audience) }}{% endblock %}
 {% block content %}
 <article>
 <div class="lead"><h1>{{ headline }}</h1><p>{{ excerpt }}</p>
@@ -12,5 +11,6 @@
 {% if view %}{{ parts.blocks(view) }}{% else %}<p class="gap">{{ labels.view_empty }}</p>{% endif %}</section>
 {% if disclosure %}<p class="gap">{{ disclosure }}</p>{% endif %}
 </article>
+{{ parts.company_links(company) }}
 {{ parts.sources(citations) }}
 {% endblock %}

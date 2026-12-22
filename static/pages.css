@@ -50,6 +50,7 @@ footer { padding: 8px 16px 40px; font-size: 14px; }
 @media (max-width: 600px) {
   h1 { font-size: 24px; }
   .card { padding: 16px; }
+  .switch a { padding: 8px 10px; }
   .chart text { font-size: 25px; }
   table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; }
@@ -73,3 +74,6 @@ textarea, input[type=file] { width: 100%; font: inherit; font-size: 16px; }
 textarea { border: 1px solid #8b93a1; border-radius: var(--radius-small); padding: 10px 12px; }
 button { justify-self: start; min-height: 44px; padding: 8px 20px; border: 0; border-radius: var(--radius-small); background: var(--brand); color: #fff; font: inherit; font-weight: 500; cursor: pointer; }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.card ul:not(.claims) { margin: 8px 0 0; padding-left: 22px; }
+.card details + details { border-top: 1px solid var(--line); }
+.card details p { margin: 0 0 12px; }

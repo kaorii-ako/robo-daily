@@ -10,8 +10,8 @@ from markupsafe import Markup, escape
 from sqlalchemy import select
 from starlette.responses import HTMLResponse
 
-from rw import brief, charts, checks, snapshot, verify
-from rw.config import ROOT, settings, today
+from rw import brief, charts, checks, company, snapshot, verify
+from rw.config import ROOT, load, settings, today
 from rw.db import Briefing, PricePoint, Story, Text, session
 from rw.facts import PLACEHOLDER, EditionLocked, store, by_ref, display, edition_facts, refs_in, show, thai_date, thai_period
 from rw.write.common import KINDS
@@ -90,7 +90,7 @@ class Citations:
 def render(name, saved, **values):
     as_of = saved.finished_at
     html = pages.get_template(name).render(
-        day=saved.edition_date, thai_day=thai_date(saved.edition_date), labels=settings()["labels"], gaps=saved.gaps,
+        day=saved.edition_date, thai_day=thai_date(saved.edition_date), labels=settings()["labels"], gaps=saved.gaps, company=load("company"),
         as_of=f"{thai_date(as_of.date())} เวลา {as_of:%H:%M} น.", **values,
     )
     return HTMLResponse(html)
@@ -170,6 +170,30 @@ def story(day: date, rank: int, audience: str = "retail"):
             table=cite.table(text.body["table"]), view=cite.blocks(text.view),
             disclosure=checks.disclosure(text.model, " ".join([text.headline, text.excerpt, *item.tickers, *(b["text"] for blocks in text.body["sections"].values() for b in blocks)])),
             chart=chart_for(db, item.chart, facts) if item.chart else None, citations=list(cite.listing()),
+        )
+
+
+@app.get("/preview/{day}/team")
+def team_page(day: date):
+    with session() as db:
+        saved, _ = opened(db, day)
+        return render("team.html", saved, title="สำหรับทีม Robowealth", draft=True, problems=[])
+
+
+@app.get("/preview/{day}/adviser")
+def adviser_page(day: date):
+    with session() as db:
+        saved, facts = opened(db, day)
+        try:
+            page = company.adviser(facts)
+        except LookupError as error:
+            raise HTTPException(404, str(error)) from error
+        parsed = snapshot.read(day, "briefing.json")
+        found = company.problems(page, facts, brief.secret_words(parsed) if parsed else [])
+        cite = Citations(facts)
+        return render(
+            "adviser.html", saved, title=page["title"], draft=True, problems=found, page=page, short=cite.blocks(page["short"]),
+            questions=[{"ask": q["ask"], "answer": cite.blocks(q["answer"])} for q in page["questions"]], citations=list(cite.listing()),
         )
 
 
