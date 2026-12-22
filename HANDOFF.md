@@ -25,6 +25,7 @@ The briefing can also be pasted or uploaded at `/import`. `write stories --repla
 
 ## Online draft
 - Vercel project `robo-daily-draft`: a preview of the two story pages only, behind a Vercel login. The check page is never uploaded, because it shows section 11.
+- Colleagues use a share link that ends on 21 January 2027. The link is a secret, so it is not written here. It can be revoked in Vercel.
 - https://robo-daily-draft.vercel.app is public and holds only a blank placeholder. Never use `vercel deploy --prod` for drafts.
 
 ## Off or not started
