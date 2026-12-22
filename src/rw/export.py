@@ -6,23 +6,31 @@ from html import unescape
 from rw import brief, snapshot, web
 from rw.checks import leaks, squeeze
 from rw.config import ROOT
+from rw.pages import names
+from rw.stocks import slug, themes
 
 
 def run(day, folder):
-    pages = {
-        "index.html": (f"/preview/{day}/team", web.team_page(day)),
-        "retail.html": (f"/preview/{day}/stories/1?audience=retail", web.story(day, 1, "retail")),
-        "adviser.html": (f"/preview/{day}/adviser", web.adviser_page(day)),
-        "institutional.html": (f"/preview/{day}/stories/1?audience=institutional", web.story(day, 1, "institutional")),
-    }
+    data = snapshot.read(day, "stocks.json")
+    if data is None:
+        raise LookupError("ยังไม่ได้รวบรวมข้อมูลหุ้นของวันนี้")
+    base = f"/preview/{day}"
+    pages = {"index.html": (base, web.front(day))}
+    for audience, end in (("retail", ""), ("institutional", "-institutional")):
+        pages[f"bond{end}.html"] = (f"{base}/stories/1?audience={audience}", web.story(day, 1, audience))
+        for symbol in names():
+            if symbol in data["stocks"]:
+                pages[f"stock-{slug(symbol)}{end}.html"] = (f"{base}/stock/{slug(symbol)}?audience={audience}", web.stock_page(day, slug(symbol), audience))
+    for key in themes():
+        pages[f"theme-{key}.html"] = (f"{base}/theme/{key}", web.theme_page(day, key))
+    targets = {path: f"/{name}" for name, (path, _) in pages.items()}
     parsed = snapshot.read(day, "briefing.json") or {"internal": []}
     secret = brief.secret_words(parsed) if parsed["internal"] else []
     done = {}
     for name, (_, response) in pages.items():
         html = response.body.decode()
-        for target, (path, _) in pages.items():
-            html = html.replace(f'href="{path}"', f'href="/{target}"')
-        html = html.replace(f'href="/preview/{day}"', 'href="/index.html"')
+        html = re.sub(r'<details class="card team">.*?</details>', "", html, flags=re.S)
+        html = re.sub(r'href="(/preview[^"]*)"', lambda m: f'href="{targets.get(unescape(m[1]), m[1])}"', html)
         html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex,nofollow">')
         html = re.sub(r"<details><summary>ข้อมูลที่ขาด.*?</details>", "", html, flags=re.S)
         plain = squeeze(unescape(re.sub(r"<[^>]+>", " ", html)))

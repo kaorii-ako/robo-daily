@@ -1,5 +1,6 @@
 import re
 from datetime import date
+from typing import Literal
 from urllib.parse import parse_qs, urlparse
 
 from fastapi import FastAPI, HTTPException, Request
@@ -10,8 +11,8 @@ from markupsafe import Markup, escape
 from sqlalchemy import select
 from starlette.responses import HTMLResponse
 
-from rw import brief, charts, checks, company, snapshot, verify
-from rw.config import ROOT, load, settings, today
+from rw import brief, charts, checks, pages as views, snapshot, stocks, verify
+from rw.config import ROOT, settings, today
 from rw.db import Briefing, PricePoint, Story, Text, session
 from rw.facts import PLACEHOLDER, EditionLocked, store, by_ref, display, edition_facts, refs_in, show, thai_date, thai_period
 from rw.write.common import KINDS
@@ -90,7 +91,7 @@ class Citations:
 def render(name, saved, **values):
     as_of = saved.finished_at
     html = pages.get_template(name).render(
-        day=saved.edition_date, thai_day=thai_date(saved.edition_date), labels=settings()["labels"], gaps=saved.gaps, company=load("company"),
+        day=saved.edition_date, thai_day=thai_date(saved.edition_date), labels=settings()["labels"], gaps=saved.gaps,
         as_of=f"{thai_date(as_of.date())} เวลา {as_of:%H:%M} น.", **values,
     )
     return HTMLResponse(html)
@@ -110,6 +111,17 @@ def home():
 
 
 @app.get("/preview/{day}")
+def front(day: date):
+    data = snapshot.read(day, "stocks.json")
+    if data is None:
+        return edition(day)
+    with session() as db:
+        saved, facts = opened(db, day)
+        lead = db.scalar(select(Text).join(Story, Text.story_id == Story.id).where(Story.snapshot_id == saved.id, Text.audience == "retail").order_by(Story.rank))
+        return render("stocks.html", saved, title="หุ้นที่ควรรู้วันนี้", draft=True, problems=stock_problems(day), home=views.home(data, day), markets=views.markets(facts), bond=plain(lead.headline, facts) if lead else None)
+
+
+@app.get("/preview/{day}/team")
 def edition(day: date):
     with session() as db:
         saved, facts = opened(db, day)
@@ -173,28 +185,39 @@ def story(day: date, rank: int, audience: str = "retail"):
         )
 
 
-@app.get("/preview/{day}/team")
-def team_page(day: date):
-    with session() as db:
-        saved, _ = opened(db, day)
-        return render("team.html", saved, title="สำหรับทีม Robowealth", draft=True, problems=[])
+def stock_data(day):
+    data = snapshot.read(day, "stocks.json")
+    if data is None:
+        raise HTTPException(404, "ยังไม่ได้รวบรวมข้อมูลหุ้นของวันนี้")
+    return data
 
 
-@app.get("/preview/{day}/adviser")
-def adviser_page(day: date):
+def stock_problems(day):
+    parsed = snapshot.read(day, "briefing.json")
+    return views.problems(day, brief.secret_words(parsed) if parsed else []) + checks.check_view([])
+
+
+@app.get("/preview/{day}/stock/{slug}")
+def stock_page(day: date, slug: str, audience: Literal["retail", "institutional"] = "retail"):
+    data = stock_data(day)
+    symbol = next((s for s in views.names() if stocks.slug(s) == slug and s in data["stocks"]), None)
+    if symbol is None:
+        raise HTTPException(404, "ไม่พบหุ้นนี้")
     with session() as db:
         saved, facts = opened(db, day)
-        try:
-            page = company.adviser(facts)
-        except LookupError as error:
-            raise HTTPException(404, str(error)) from error
-        parsed = snapshot.read(day, "briefing.json")
-        found = company.problems(page, facts, brief.secret_words(parsed) if parsed else [])
-        cite = Citations(facts)
-        return render(
-            "adviser.html", saved, title=page["title"], draft=True, problems=found, page=page, short=cite.blocks(page["short"]),
-            questions=[{"ask": q["ask"], "answer": cite.blocks(q["answer"])} for q in page["questions"]], citations=list(cite.listing()),
-        )
+        page = views.stock(data, day, symbol, facts, audience)
+        return render("stock.html", saved, title=page["headline"], draft=True, problems=stock_problems(day), s=page, audience=audience)
+
+
+@app.get("/preview/{day}/theme/{key}")
+def theme_page(day: date, key: str):
+    data = stock_data(day)
+    if key not in stocks.themes():
+        raise HTTPException(404, "ไม่พบธีมนี้")
+    with session() as db:
+        saved, _ = opened(db, day)
+        found = views.theme(data, key)
+        return render("theme.html", saved, title=found["name"], draft=True, problems=[], t=found)
 
 
 def check_row(fact):

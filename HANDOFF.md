@@ -24,13 +24,16 @@ The briefing can also be pasted or uploaded at `/import`. `write stories --repla
 - 87 tests pass. Pages were checked at 390 and 1440 px.
 
 ## Company pages
-- `config/company.yaml` holds the adviser page, the team page and the links to robowealth.co.th. The adviser text was written by AI, is tied to this lead story, and must be rewritten when the story changes.
-- The adviser page refuses figures that are not confirmed. `uv run rw --date 2026-12-22 export FOLDER` writes the shareable pages and stops if internal content or links are found.
+- Front page is now stocks. `uv run rw --date DAY stocks` collects prices, headlines, earnings, scores and the backtest into `data/snapshots/DAY/stocks.json`; `src/rw/pages.py` builds the wording from those numbers. The company and adviser pages were removed.
+- `config/themes.yaml` holds theme members (top ETF holdings, not every stock). `config/stock_notes.yaml` holds dated causes with sources, written by hand each day; without a note the page says no confirmed cause was found.
+- Turning points: `src/rw/turning_point.py`. In the backtest, turned-up signals were higher after 20 days 54% of the time against 59% on ordinary days, so they only describe the chart. Today's members only, so results carry survivorship bias.
+- Not built: news tone from negative to positive (shows "ข้อมูลไม่พอ"), alerts, stock video and voice, approval for stock pages. Yahoo returns no headlines for Thai stocks. Yahoo earnings are not checked against filings.
+- `uv run rw --date 2026-12-22 export FOLDER` writes the shareable pages and stops if internal content or links are found.
 - The site's terms ban unapproved bots and copying its content. Only link to it. Do not read it automatically again without written permission.
 - Robowealth's published 2026 themes (China technology, rare earths, mining, energy, defence; Positioning, 16 February 2026) are a starting point for Phase 5. Never use them to fill the Robowealth view.
 
 ## Online draft
-- Vercel project `robo-daily-draft`: a preview of the team, adviser and two story pages only, behind a Vercel login. The check page is never uploaded, because it shows section 11.
+- Vercel project `robo-daily-draft`: a preview of the stock, theme and bond story pages only, behind a Vercel login. The check page is never uploaded, because it shows section 11.
 - Colleagues use a share link that ends on 21 January 2027. The link is a secret, so it is not written here. It can be revoked in Vercel.
 - https://robo-daily-draft.vercel.app is public and holds only a blank placeholder. Never use `vercel deploy --prod` for drafts.
 

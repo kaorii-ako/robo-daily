@@ -77,3 +77,23 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px
 .card ul:not(.claims) { margin: 8px 0 0; padding-left: 22px; }
 .card details + details { border-top: 1px solid var(--line); }
 .card details p { margin: 0 0 12px; }
+h3 { font-size: 16px; font-weight: 600; margin: 20px 0 0; }
+.small { font-size: 14px; color: var(--text); font-weight: 400; }
+.strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; list-style: none; margin: 16px 0; padding: 0; }
+.strip li { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-small); padding: 10px 12px; display: grid; font-size: 14px; }
+.strip strong { color: var(--heading); font-size: 17px; }
+.row, .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.line { flex-wrap: wrap; }
+.line > :first-child { flex: 1 1 180px; }
+.row > div:first-child { flex: 1; min-width: 0; }
+.ticker { display: block; font-weight: 700; font-size: 18px; color: var(--heading); text-decoration: none; }
+.spark { width: 120px; height: 38px; flex: none; }
+.price { display: grid; text-align: right; }
+.price strong { color: var(--heading); }
+.pick h2 { margin-top: 12px; }
+.pick h2 a { color: var(--heading); text-decoration: none; }
+.pick h2 a:hover { text-decoration: underline; }
+.state.turned_up { background: #e4f5ee; color: var(--up); border-color: transparent; }
+.state.slowing { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.state.falling { background: #fdecec; color: #a3282e; border-color: transparent; }
+@media (max-width: 600px) { .strip { grid-template-columns: repeat(2, 1fr); } .spark { width: 84px; } }

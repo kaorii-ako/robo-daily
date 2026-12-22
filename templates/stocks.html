@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% import "_parts.html" as parts %}
+{% block content %}
+<div class="lead"><h1>หุ้นที่ควรรู้วันนี้</h1><p>{{ thai_day }} คัดเฉพาะหุ้นที่มีเรื่องสำคัญ บอกว่าเกิดอะไรขึ้น ทำไม และต้องดูอะไรต่อ</p></div>
+<ul class="strip" aria-label="ภาพรวมตลาด">{% for m in markets[:4] %}<li><span>{{ m.name }}</span><strong>{{ m.value }}</strong><span class="{{ m.tone }}">{{ m.move or "ปิด " ~ m.day }}</span></li>{% endfor %}</ul>
+{% for s in home.picks %}<article class="card pick"><div class="row"><div><a class="ticker" href="/preview/{{ day }}/stock/{{ s.slug }}?audience=retail">{{ s.symbol }}</a><span class="small">{{ s.name }}</span></div>{{ s.spark }}<div class="price"><strong>{{ s.price }}</strong><span class="{{ s.tone }}">{{ s.move }}</span></div></div>
+<h2><a href="/preview/{{ day }}/stock/{{ s.slug }}?audience=retail">{{ s.headline }}</a></h2><p>{{ s.excerpt }}</p>
+<div class="chips"><span class="state {{ s.state }}">{{ s.state_name }}</span>{% for w in s.why %}<span class="chip">{{ w }}</span>{% endfor %}</div></article>{% endfor %}
+<section class="card"><h2>หุ้นที่เพิ่งชะลอหรือเปลี่ยนทิศ</h2><p>หุ้นที่ลงมาแรง แล้วเพิ่งเข้าเกณฑ์ภายใน 3 วันทำการ</p>
+{% if home.fresh %}<ul class="claims">{% for s in home.fresh %}<li class="line"><a href="/preview/{{ day }}/stock/{{ s.slug }}?audience=retail"><strong>{{ s.symbol }}</strong> <span class="small">{{ s.name }}</span></a><span class="state {{ s.state }}">{{ s.state_name }}</span><span class="small">ต่ำกว่าจุดสูงสุด {{ s.below }}</span></li>{% endfor %}</ul>
+{% if home.tested %}<p class="gap">{{ home.tested.text }} {{ home.tested.verdict }}</p>{% endif %}{% else %}<p>วันนี้ไม่มี</p>{% endif %}</section>
+<section class="card"><h2>ดูทั้งกลุ่ม</h2><p>เช็กว่าหุ้นขยับตัวเดียวหรือทั้งธีม</p><ul class="claims">{% for t in home.themes %}<li class="line"><a href="/preview/{{ day }}/theme/{{ t.key }}"><strong>{{ t.name }}</strong></a><span class="small">บวก {{ t.up }} จาก {{ t.known }} ตัว</span><span class="{{ t.tone }}">ค่ากลาง {{ t.median }}</span></li>{% endfor %}</ul></section>
+{% if bond %}<section class="card"><h2>เรื่องที่กระทบกองทุน</h2><p><a href="/preview/{{ day }}/stories/1?audience=retail">{{ bond }}</a></p></section>{% endif %}
+<details class="card team"><summary>สำหรับทีม: คะแนนคัดเลือก</summary>{% for s in home.picks %}<p><strong>{{ s.symbol }}</strong> {{ s.score }} คะแนน: {% for name, value in s.parts %}{{ name }} {{ value }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endfor %}<p><a href="/preview/{{ day }}/team">หน้าตรวจงาน</a></p></details>
+{% endblock %}

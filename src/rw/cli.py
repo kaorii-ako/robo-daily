@@ -69,6 +69,17 @@ def compare(args):
         print(number, result.get("model", ""), result.get("seconds", ""), result.get("error") or result["problems"] or "ผ่าน")
 
 
+def stocks(args):
+    from rw.stocks import collect
+
+    with timed("stocks", args.date):
+        data = collect(args.date)
+    print(f"หุ้น {len(data['stocks'])} ตัว ข้อมูลไม่พอ {data['missing']}")
+    for pick in data["picks"]:
+        print(" ", pick["symbol"], pick["score"], pick["parts"])
+    print("ผลทดสอบย้อนหลัง:", data["backtest"])
+
+
 def export(args):
     from pathlib import Path
 
@@ -102,6 +113,7 @@ def main():
     command = commands.add_parser("compare")
     command.add_argument("provider", choices=["local", "gemini"])
     command.set_defaults(run=compare)
+    commands.add_parser("stocks").set_defaults(run=stocks)
     command = commands.add_parser("export")
     command.add_argument("folder")
     command.set_defaults(run=export)

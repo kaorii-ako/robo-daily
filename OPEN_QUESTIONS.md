@@ -13,3 +13,5 @@
 | Which funds does Robowealth sell, for the fund themes? | Small sample marked as demo |
 | What is the Thai label for a real fall whose slope is flat? `turning_point.py` returns `flat_or_unclear`, which the brief's table omits | Shown to the team only |
 | Who in compliance clears each big firm's views for Thai retail readers? | All sources "unknown", team review only, so the retail section and chapter are skipped |
+| Short stock videos (company notes) or a 12 to 25 minute episode (brief)? | Brief's long episode, until the user decides |
+| Who writes the daily causes in `config/stock_notes.yaml`? | Written by AI from sources, checked by a person |
