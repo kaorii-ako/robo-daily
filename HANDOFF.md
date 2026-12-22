@@ -23,6 +23,10 @@ The briefing can also be pasted or uploaded at `/import`. `write stories --repla
 - Prices stop at 08:00 Bangkok on the edition date, and moves are adjusted for dividends and splits.
 - 87 tests pass. Pages were checked at 390 and 1440 px.
 
+## Online draft
+- Vercel project `robo-daily-draft`: a preview of the two story pages only, behind a Vercel login. The check page is never uploaded, because it shows section 11.
+- https://robo-daily-draft.vercel.app is public and holds only a blank placeholder. Never use `vercel deploy --prod` for drafts.
+
 ## Off or not started
 - The AI-written 12-section page is off (`briefing_page` in `config/config.yaml`).
 - Not started: the form for writing the view, approval, video, voice, news API choice, scoring, themes, turning points, reminders, scheduler, JSON API, `make demo`. The section 11 leak test must also cover scripts and the API once they exist.
