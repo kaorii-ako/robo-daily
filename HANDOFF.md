@@ -21,9 +21,9 @@ The briefing can also be pasted or uploaded at `/import`. `write stories --repla
 - **Lead story**: both versions use confirmed facts, calculations and labelled examples only, and must use the figures that answer the main question.
 - **Robowealth view**: the AI cannot write it. It shows "รอทีมจัดการลงทุน" and counts as a failed check.
 - Prices stop at 08:00 Bangkok on the edition date, and moves are adjusted for dividends and splits.
-- 87 tests pass. Pages were checked at 390 and 1440 px.
+- 105 tests pass. Pages were checked at 390 and 1440 px.
 
-## Company pages
+## Stock pages
 - Front page is now stocks. `uv run rw --date DAY stocks` collects prices, headlines, earnings, scores and the backtest into `data/snapshots/DAY/stocks.json`; `src/rw/pages.py` builds the wording from those numbers. The company and adviser pages were removed.
 - `config/themes.yaml` holds theme members (top ETF holdings, not every stock). `config/stock_notes.yaml` holds dated causes with sources, written by hand each day; without a note the page says no confirmed cause was found.
 - Turning points: `src/rw/turning_point.py`. In the backtest, turned-up signals were higher after 20 days 54% of the time against 59% on ordinary days, so they only describe the chart. Today's members only, so results carry survivorship bias.

@@ -206,4 +206,4 @@ def breadth(data, theme):
 def group(stock):
     if stock["state"] in ("slowing", "turned_up"):
         return stock["state"] if turned(stock) else "none"
-    return "falling" if stock["state"] in ("falling", "signal_failed", "flat_or_unclear") else "none"
+    return "falling" if stock["state"] in ("falling", "signal_failed") else "none"

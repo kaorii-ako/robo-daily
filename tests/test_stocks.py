@@ -85,3 +85,7 @@ def test_the_chart_marks_the_peak_and_draws_both_lines():
 @pytest.mark.parametrize(("title", "wanted"), [("Nvidia shares fall again", True), ("NVDA slips", True), ("SoFi could be worth this much", False)])
 def test_only_headlines_that_name_the_company_count(title, wanted):
     assert stocks.about(title, "NVDA", "NVIDIA") is wanted
+
+
+def test_an_unclear_state_is_not_shown_as_falling():
+    assert stocks.group({"state": "flat_or_unclear", "drawdown": -20}) == "none"
