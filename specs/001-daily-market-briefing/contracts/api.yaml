@@ -1,0 +1,132 @@
+openapi: 3.1.0
+info:
+  title: Robowealth Market Content API
+  version: 0.1.0
+  description: Read-only. Returns published items only.
+paths:
+  /api/v1/editions/{date}:
+    get:
+      summary: Published stories, briefing and episodes for a date
+      parameters:
+        - {name: date, in: path, required: true, schema: {type: string, format: date}}
+        - {name: audience, in: query, required: true, schema: {$ref: '#/components/schemas/Audience'}}
+      responses:
+        '200': {description: Edition, content: {application/json: {schema: {$ref: '#/components/schemas/Edition'}}}}
+        '404': {description: Nothing published}
+  /api/v1/stories/{id}:
+    get:
+      summary: One published story
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: audience, in: query, required: true, schema: {$ref: '#/components/schemas/Audience'}}
+      responses:
+        '200': {description: Story, content: {application/json: {schema: {$ref: '#/components/schemas/Story'}}}}
+        '404': {description: Not found or not published}
+  /api/v1/briefings/{date}:
+    get:
+      summary: The published daily briefing
+      parameters:
+        - {name: date, in: path, required: true, schema: {type: string, format: date}}
+      responses:
+        '200': {description: Briefing, content: {application/json: {schema: {$ref: '#/components/schemas/Briefing'}}}}
+        '404': {description: Nothing published}
+  /api/v1/episodes/{date}/{audience}:
+    get:
+      summary: Published episode with chapters, captions and transcript
+      parameters:
+        - {name: date, in: path, required: true, schema: {type: string, format: date}}
+        - {name: audience, in: path, required: true, schema: {$ref: '#/components/schemas/Audience'}}
+      responses:
+        '200': {description: Episode, content: {application/json: {schema: {$ref: '#/components/schemas/Episode'}}}}
+        '404': {description: Nothing published}
+components:
+  schemas:
+    Audience: {type: string, enum: [retail, institutional]}
+    Citation:
+      type: object
+      required: [number, source_name, period, kind]
+      properties:
+        number: {type: integer}
+        source_name: {type: string}
+        url: {type: [string, 'null']}
+        published_at: {type: [string, 'null'], format: date-time}
+        period: {type: string}
+        kind: {type: string, enum: [observed, reported, calculated, hypothetical]}
+        formula: {type: [string, 'null']}
+    Labels:
+      type: object
+      required: [disclaimer, ai_label, demo_label, as_of]
+      properties:
+        disclaimer: {type: string}
+        ai_label: {type: string}
+        demo_label: {type: [string, 'null']}
+        as_of: {type: string, format: date-time}
+    Section:
+      type: object
+      required: [heading, html, citation_numbers]
+      properties:
+        heading: {type: string}
+        html: {type: string}
+        citation_numbers: {type: array, items: {type: integer}}
+    StoryCard:
+      type: object
+      required: [id, rank, score, headline, excerpt, tickers]
+      properties:
+        id: {type: integer}
+        rank: {type: integer}
+        score: {type: number}
+        headline: {type: string}
+        excerpt: {type: string}
+        tickers: {type: array, items: {type: string}}
+    Story:
+      type: object
+      required: [card, sections, citations, labels]
+      properties:
+        card: {$ref: '#/components/schemas/StoryCard'}
+        sections: {type: array, items: {$ref: '#/components/schemas/Section'}}
+        citations: {type: array, items: {$ref: '#/components/schemas/Citation'}}
+        chapter_start_s: {type: [number, 'null']}
+        labels: {$ref: '#/components/schemas/Labels'}
+    Briefing:
+      type: object
+      required: [date, sections, citations, labels]
+      properties:
+        date: {type: string, format: date}
+        sections: {type: array, items: {$ref: '#/components/schemas/Section'}}
+        citations: {type: array, items: {$ref: '#/components/schemas/Citation'}}
+        labels: {$ref: '#/components/schemas/Labels'}
+    Episode:
+      type: object
+      required: [question, duration_s, video_url, captions_url, chapters, transcript, citations, labels]
+      properties:
+        question: {type: string}
+        duration_s: {type: number}
+        video_url: {type: string}
+        captions_url: {type: string}
+        chapters:
+          type: array
+          items:
+            type: object
+            properties:
+              title: {type: string}
+              start_s: {type: number}
+              story_id: {type: [integer, 'null']}
+        transcript:
+          type: array
+          items:
+            type: object
+            properties:
+              start_s: {type: number}
+              text: {type: string}
+              citation_numbers: {type: array, items: {type: integer}}
+        citations: {type: array, items: {$ref: '#/components/schemas/Citation'}}
+        labels: {$ref: '#/components/schemas/Labels'}
+    Edition:
+      type: object
+      required: [date, audience, stories, has_briefing, has_episode]
+      properties:
+        date: {type: string, format: date}
+        audience: {$ref: '#/components/schemas/Audience'}
+        stories: {type: array, items: {$ref: '#/components/schemas/StoryCard'}}
+        has_briefing: {type: boolean}
+        has_episode: {type: boolean}
