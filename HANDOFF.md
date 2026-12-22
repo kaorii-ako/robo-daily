@@ -37,7 +37,7 @@ The briefing can also be pasted or uploaded at `/import`. `write stories --repla
 - Colleagues use a share link that ends on 21 January 2027. The link is a secret, so it is not written here. It can be revoked in Vercel.
 - https://robo-daily-draft.vercel.app is public and holds only a blank placeholder. Never use `vercel deploy --prod` for drafts.
 
-- The code lives in a private GitHub repository. `vercel.json` turns off deployments for code branches, because Vercel publishes the production branch publicly. Only the `site` branch (exported pages) deploys, as a locked preview.
+- The code lives in a private GitHub repository. `vercel.json` turns off deployments for code branches, because Vercel publishes the production branch publicly. Only the `site` branch (exported pages) deploys, as a locked preview. Run `./publish-draft.sh DAY` to update it; the address and share link stay the same.
 - Section 11 of the sample briefing is invented text. The original must never be committed.
 
 ## Off or not started
