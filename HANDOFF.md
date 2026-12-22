@@ -32,6 +32,7 @@ The briefing can also be pasted or uploaded at `/import`. `write stories --repla
 2. Video pilot of 3 to 4 minutes from the sample script.
 3. Full retail episode, review screen and approval.
 4. Institutional episode, live sources, scoring, fund holders, feed.
+   - 4b. Big firm views ("มุมมองจากสถาบันใหญ่"), after the live sources. Added to the brief on 22 December, not started.
 5. Themes, turning points, backtest, news change, reminders.
 6. Scheduler, JSON API, README, demo script.
 
@@ -45,6 +46,13 @@ The briefing can also be pasted or uploaded at `/import`. `write stories --repla
 - Automatic checks do not catch a wrong company name or an unsupported cause. A person must read every draft.
 - A match between the briefing and Yahoo counts as two sources, although both may come from the same exchange feed.
 - Chromium fails about 1 page load in 150 on this computer, even on an empty page. Video rendering needs a retry.
+
+## What big firm views will change
+- `config/briefing_format.yaml` hides every sentence with a target as opinion. Dated index and economy forecasts need their own route; single-stock targets stay blocked.
+- `config/blocked_phrases.yaml` blocks "เป้าดัชนี", and the constitution bans every price target. Both need narrowing.
+- Facts have no fields for firm, unit, author, direction, horizon or earlier view, and `licence_status` does not say who may see a source.
+- A firm's own page is the primary source for what that firm said, but not for market facts. `config/source_quality.yaml` cannot say that yet.
+- The JPMorgan and BofA lines in the 22 December briefing come from other sites. They need the original pages first.
 
 ## Not confirmed
 - News sites' terms have not been read; several links in `config/sources.yaml` are only home pages.
