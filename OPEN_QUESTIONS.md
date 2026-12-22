@@ -3,9 +3,13 @@
 | Question | Default in use |
 |---|---|
 | Who approves stories, and is a licensed analyst required? | One reviewer role, manual approval always |
-| Who on the management team approves the Robowealth view by 06:45? | Placeholder name |
+| Who on the management team writes the Robowealth view by 06:45? | Placeholder name in the demo |
 | Can the company supply an export of its fund holdings? | Hand-typed table |
 | What stack does the existing app use? | Separate service with a JSON API |
-| Does compliance approve the disclaimer, and an AI-drafted company view for outside clients? | Site footer text; draft label until approved |
+| Does compliance approve the disclaimer wording? | Text based on their site footer |
 | Can Yahoo prices be shown at the company? Its terms say personal use | Marked `demo_only`; licensed source needed before launch |
 | Does an internal demo count as commercial use under ElevenLabs' free plan? | Bua clips with credit; the draft voice is the alternative |
+
+| Who supplies the morning briefing each day, and by when? | A file dropped in a folder or uploaded by the reviewer |
+| Which funds does Robowealth sell, for the fund themes? | Small sample marked as demo |
+| What is the Thai label for a real fall whose slope is flat? `turning_point.py` returns `flat_or_unclear`, which the brief's table omits | Shown to the team only |

@@ -75,7 +75,7 @@ src/rw/
 ├── calc.py        calculated figures and worked examples
 ├── extract.py     article to facts, using the local model
 ├── score.py       scoring, merging and selection
-├── llm.py         Gemini, Ollama and fixture providers
+├── llm.py         Gemini, local and fixture providers
 ├── write/         briefing.py, story.py, episode.py, prompts/
 ├── checks.py      all blocking rules
 ├── review.py      status changes and approval

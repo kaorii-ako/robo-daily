@@ -1,0 +1,56 @@
+yfinance:
+  name: Yahoo Finance
+  licence_status: demo_only
+  terms_url: https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html
+  note: ใช้ส่วนบุคคลเท่านั้นตามเงื่อนไข ต้องเปลี่ยนเป็นแหล่งที่มีใบอนุญาตก่อนเปิดใช้จริง
+treasury:
+  name: U.S. Department of the Treasury
+  licence_status: demo_only
+  terms_url: https://home.treasury.gov/subfooter/site-policies-and-notices
+fred:
+  name: FRED, Federal Reserve Bank of St. Louis
+  licence_status: demo_only
+  terms_url: https://fred.stlouisfed.org/legal/
+edgar:
+  name: SEC EDGAR
+  licence_status: demo_only
+  terms_url: https://www.sec.gov/privacy#security
+csv:
+  name: นำเข้าด้วยมือ
+  licence_status: demo_only
+  terms_url: https://www.robowealth.co.th/
+infoquest:
+  name: InfoQuest
+  licence_status: demo_only
+  terms_url: https://www.infoquest.co.th/
+  feed: https://www.infoquest.co.th/feed
+kaohoon:
+  name: Kaohoon International
+  licence_status: demo_only
+  terms_url: https://www.kaohooninternational.com/
+  feed: https://www.kaohooninternational.com/feed
+cnbc_economy:
+  name: CNBC
+  licence_status: demo_only
+  terms_url: https://www.nbcuniversal.com/terms
+  feed: https://www.cnbc.com/id/20910258/device/rss/rss.html
+cnbc_top:
+  name: CNBC Top News
+  licence_status: demo_only
+  terms_url: https://www.nbcuniversal.com/terms
+  feed: https://www.cnbc.com/id/100003114/device/rss/rss.html
+brecorder:
+  name: Business Recorder
+  licence_status: demo_only
+  terms_url: https://www.brecorder.com/
+  feed: https://www.brecorder.com/feeds/markets
+fed:
+  name: Federal Reserve
+  licence_status: demo_only
+  terms_url: https://www.federalreserve.gov/disclaimer.htm
+  feed: https://www.federalreserve.gov/feeds/press_monetary.xml
+ecb:
+  name: European Central Bank
+  licence_status: demo_only
+  terms_url: https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html
+  feed: https://www.ecb.europa.eu/rss/press.html

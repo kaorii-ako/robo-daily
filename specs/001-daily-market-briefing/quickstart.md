@@ -10,7 +10,7 @@ uv run playwright install chromium
 cp .env.example .env
 ```
 
-ffmpeg must be installed. Live runs also need a Gemini key, an EDGAR contact email and a local Ollama model. The offline demo needs none of them.
+ffmpeg must be installed. Live runs also need a Gemini key, an EDGAR contact email and the local reading model (`./run-reader.sh`). The offline demo needs none of them.
 
 ## Checks by phase
 

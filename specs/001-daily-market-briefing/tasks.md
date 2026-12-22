@@ -10,23 +10,23 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Create the package, dependencies and `rw` command in pyproject.toml and src/rw/cli.py per contracts/cli.md
-- [ ] T002 [P] Add settings loading and defaults in src/rw/config.py, config/config.yaml and .env.example
+- [x] T001 Create the package, dependencies and `rw` command in pyproject.toml and src/rw/cli.py per contracts/cli.md
+- [x] T002 [P] Add settings loading and defaults in src/rw/config.py, config/config.yaml and .env.example
 - [ ] T003 [P] List sources with terms links and licence status in config/sources.yaml after reading each site's terms
-- [ ] T004 [P] Measure the three Robowealth pages with Playwright and write static/theme.css
-- [ ] T005 [P] Bundle IBM Plex Sans Thai Looped and its licence in static/fonts/
+- [x] T004 [P] Measure the three Robowealth pages with Playwright and write static/theme.css
+- [x] T005 [P] Bundle IBM Plex Sans Thai Looped and its licence in static/fonts/
 - [x] T006 [P] Start HANDOFF.md and OPEN_QUESTIONS.md with the defaults in use
 
 ## Phase 2: Foundational
 
-- [ ] T007 Create source and snapshot tables in src/rw/db.py per data-model.md `Source.name`, data-model.md `Source.licence_status`, data-model.md `Source.terms_url`, data-model.md `Snapshot.edition_date`
-- [ ] T008 Create article and fact tables in src/rw/db.py per data-model.md `Article.url`, data-model.md `Article.headline`, data-model.md `Fact.kind`, data-model.md `Fact.value`, data-model.md `Fact.source_url`, data-model.md `Fact.published_at`, data-model.md `Fact.period`, data-model.md `Fact.formula`, data-model.md `Fact.conflict_group`
-- [ ] T009 Create the shared status and approval records in src/rw/db.py per data-model.md `Item.status`, data-model.md `Approval.actor`, data-model.md `Approval.approved_at`, data-model.md `Approval.content_hash`
-- [ ] T010 Define the source interface, gap reporting and saved-data source in src/rw/sources/base.py
-- [ ] T011 Save and replay runs in src/rw/snapshot.py
-- [ ] T012 Store facts and render exact and spoken "about" formats in src/rw/facts.py
-- [ ] T013 [P] Define the writer interface with Gemini, Ollama and fixture providers, rate limiting and shape checks in src/rw/llm.py
-- [ ] T014 [P] Record step timings in src/rw/timing.py
+- [x] T007 Create source and snapshot tables in src/rw/db.py per data-model.md `Source.name`, data-model.md `Source.licence_status`, data-model.md `Source.terms_url`, data-model.md `Snapshot.edition_date`
+- [x] T008 Create article and fact tables in src/rw/db.py per data-model.md `Article.url`, data-model.md `Article.headline`, data-model.md `Fact.kind`, data-model.md `Fact.value`, data-model.md `Fact.source_url`, data-model.md `Fact.published_at`, data-model.md `Fact.period`, data-model.md `Fact.formula`, data-model.md `Fact.conflict_group`
+- [x] T009 Create the shared status and approval records in src/rw/db.py per data-model.md `Item.status`, data-model.md `Approval.actor`, data-model.md `Approval.approved_at`, data-model.md `Approval.content_hash`
+- [x] T010 Define the source interface, gap reporting and saved-data source in src/rw/sources/base.py
+- [x] T011 Save and replay runs in src/rw/snapshot.py
+- [x] T012 Store facts and render exact and spoken "about" formats in src/rw/facts.py
+- [x] T013 [P] Define the writer interface with Gemini, local and fixture providers, rate limiting and shape checks in src/rw/llm.py
+- [x] T014 [P] Record step timings in src/rw/timing.py
 
 **Checkpoint**: A saved run can be loaded and its facts displayed.
 
@@ -38,27 +38,27 @@
 
 ### Tests
 
-- [ ] T015 [P] [US1] Test blocking of uncited figures, Thai digits, number words and unknown facts in tests/test_checks_numbers.py
-- [ ] T016 [P] [US1] Test blocking of advice phrases and price targets, and the cited-quotation exception, in tests/test_checks_phrases.py
-- [ ] T017 [P] [US1] Test that a failed source leaves a gap and article text is never saved in tests/test_sources.py
-- [ ] T018 [P] [US1] Test calculated yields, the hedging-cost example and the currency example in tests/test_calc.py
+- [x] T015 [P] [US1] Test blocking of uncited figures, Thai digits, number words and unknown facts in tests/test_checks_numbers.py
+- [x] T016 [P] [US1] Test blocking of advice phrases and price targets, and the cited-quotation exception, in tests/test_checks_phrases.py
+- [x] T017 [P] [US1] Test that a failed source leaves a gap and article text is never saved in tests/test_sources.py
+- [x] T018 [P] [US1] Test calculated yields, the hedging-cost example and the currency example in tests/test_calc.py
 
 ### Implementation
 
-- [ ] T019 [P] [US1] Add the yfinance source with session dates and stored index history in src/rw/sources/yfinance.py
-- [ ] T020 [P] [US1] Add US Treasury yields in src/rw/sources/treasury.py
-- [ ] T021 [P] [US1] Add FRED series by CSV in src/rw/sources/fred.py
-- [ ] T022 [P] [US1] Add RSS headlines and links in src/rw/sources/rss.py
-- [ ] T023 [P] [US1] Add EDGAR filings with an agreed contact in src/rw/sources/edgar.py
-- [ ] T024 [P] [US1] Add CSV imports per contracts/imports.md in src/rw/sources/csv_import.py
-- [ ] T025 [US1] Compare local models on Thai and English articles, then extract facts in memory, ignore embedded instructions and verify figures against the article in src/rw/extract.py
-- [ ] T026 [US1] Calculate moves, spreads, theme returns, worked examples and source conflicts in src/rw/calc.py
-- [ ] T027 [US1] Create story, text and briefing tables in src/rw/db.py per data-model.md `Story.kind`, data-model.md `Story.rank`, data-model.md `Story.question`, data-model.md `Text.audience`, data-model.md `Text.excerpt`, data-model.md `Text.word_count`, data-model.md `Text.view`, data-model.md `Text.view_origin`, data-model.md `Briefing.edition_date`, data-model.md `Briefing.sections`
-- [ ] T028 [US1] Write the number, phrase, citation, length and empty-view checks in src/rw/checks.py and config/blocked_phrases.yaml
-- [ ] T029 [US1] Generate the 12-section Thai briefing with gaps and conflicts in src/rw/write/briefing.py
-- [ ] T030 [US1] Generate retail and institutional story texts with a labelled AI draft view in src/rw/write/story.py
-- [ ] T031 [US1] Build the briefing and story pages with charts, citations and labels in src/rw/web.py and templates/
-- [ ] T032 [US1] Run live end to end, check pages at 390 and 1440 pixels in tests/test_pages.py, and update HANDOFF.md
+- [x] T019 [P] [US1] Add the yfinance source with session dates and stored index history in src/rw/sources/yfinance.py
+- [x] T020 [P] [US1] Add US Treasury yields in src/rw/sources/treasury.py
+- [x] T021 [P] [US1] Add FRED series by CSV in src/rw/sources/fred.py
+- [x] T022 [P] [US1] Add RSS headlines and links in src/rw/sources/rss.py
+- [x] T023 [P] [US1] Add EDGAR filings with an agreed contact in src/rw/sources/edgar.py
+- [x] T024 [P] [US1] Add CSV imports per contracts/imports.md in src/rw/sources/csv_import.py
+- [x] T025 [US1] Compare local models on Thai and English articles, then extract facts in memory, ignore embedded instructions and verify figures against the article in src/rw/extract.py
+- [x] T026 [US1] Calculate moves, spreads, theme returns, worked examples and source conflicts in src/rw/calc.py
+- [x] T027 [US1] Create story, text and briefing tables in src/rw/db.py per data-model.md `Story.kind`, data-model.md `Story.rank`, data-model.md `Story.question`, data-model.md `Text.audience`, data-model.md `Text.excerpt`, data-model.md `Text.word_count`, data-model.md `Text.view`, data-model.md `Text.view_origin`, data-model.md `Briefing.edition_date`, data-model.md `Briefing.sections`
+- [x] T028 [US1] Write the number, phrase, citation, length and empty-view checks in src/rw/checks.py and config/blocked_phrases.yaml
+- [x] T029 [US1] Generate the 12-section Thai briefing with gaps and conflicts in src/rw/write/briefing.py
+- [x] T030 [US1] Generate retail and institutional story texts with a labelled AI draft view in src/rw/write/story.py
+- [x] T031 [US1] Build the briefing and story pages with charts, citations and labels in src/rw/web.py and templates/
+- [x] T032 [US1] Run live end to end, check pages at 390 and 1440 pixels in tests/test_pages.py, and update HANDOFF.md
 
 **Checkpoint**: Stop for the owner's review.
 

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% import "_parts.html" as parts %}
+{% block content %}
+<div class="lead"><h1>สรุปตลาดเช้า</h1><p class="meta">{{ thai_day }} ฉบับสถาบัน</p></div>
+<section class="card summary"><h2>สรุปวันนี้</h2>{{ parts.blocks(bottom_line) }}</section>
+<section class="card"><h2>สถานะตลาด</h2>{{ parts.blocks(market_status) }}</section>
+{% for s in sections %}<section class="card" id="h{{ loop.index }}"><h2>{{ loop.index }}. {{ s.heading }}</h2>
+{% if not s.blocks and not s.table %}<p class="gap">{{ labels.not_found }}</p>{% endif %}
+{{ parts.blocks(s.blocks) }}{{ parts.table(s.table) }}</section>{% endfor %}
+{{ parts.sources(citations) }}
+{% endblock %}

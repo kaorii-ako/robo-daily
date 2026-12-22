@@ -1,0 +1,9 @@
+หุ้นไทย: SET Index|หุ้นไทย|SET ปิด|SET50|ดัชนีหุ้นไทย
+ค่าเงินบาท: เงินบาท|Thai baht|Thailand.s baht|\bbaht\b
+ดอกเบี้ยและพันธบัตร: yield|Treasur|\bFed\b|เฟด|ดอกเบี้ย|บอนด์|กนง
+หุ้นสหรัฐฯ: Wall St(reet)? (stocks|opens|closes|ends|rises|falls|slips)|S&P 500|Nasdaq|\bDow\b|ดาวโจนส์|วอลล์สตรีท|US stocks open|US stocks close
+หุ้นเอเชีย: ภาวะตลาดหุ้น|South Korean shares|KOSPI|Nikkei|Hong Kong (stocks|shares)|China (stocks|shares)|Asian (stocks|shares)
+น้ำมัน: (?<!palm )\boil\b.*(price|slip|dip|rise|fall|gain|edge|settle|drop|jump|climb)|crude|Brent|ราคาน้ำมัน|น้ำมัน WTI
+ทองคำ: \bgold\b|ทองคำ
+ชิปและเทคโนโลยี: \bchips?\b|semiconductor|ชิป|Nvidia|ASML|เซมิคอนดักเตอร์
+เศรษฐกิจไทย: ครม\.|งบประมาณ|เศรษฐกิจไทย|ศก\.ไทย|ส่งออกไทย|ส่งออกเดือน|Thai economy|Thailand.s (economy|exports|GDP)

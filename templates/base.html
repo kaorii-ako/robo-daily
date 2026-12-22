@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} | Robowealth</title>
+<link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/pages.css">
+</head>
+<body>
+<header class="top"><div>
+  <a class="brand" href="/preview/{{ day }}">Robowealth</a>
+  {% block switch %}{% endblock %}
+</div></header>
+<main>
+{% if draft %}
+<div class="notice" role="note"><strong>ฉบับร่าง ยังไม่ได้รับอนุมัติ</strong> หน้านี้ใช้ตรวจภายในเท่านั้น
+{% if problems %}<details><summary>ไม่ผ่านการตรวจ {{ problems|length }} จุด</summary><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></details>{% endif %}
+{% if gaps %}<details><summary>ข้อมูลที่ขาด {{ gaps|length }} รายการ</summary><ul>{% for g in gaps %}<li>{{ g }}</li>{% endfor %}</ul></details>{% endif %}
+</div>
+{% endif %}
+{% block content %}{% endblock %}
+</main>
+<footer>
+  <p><strong>{{ labels.disclaimer }}</strong></p>
+  <p>{{ labels.ai }}<br>{{ labels.demo }}<br>ข้อมูล ณ {{ as_of }}</p>
+</footer>
+</body>
+</html>

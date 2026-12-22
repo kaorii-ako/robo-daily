@@ -5,9 +5,9 @@ All commands take `--date`, default today in Bangkok. They exit with 0 on succes
 | Command | Does |
 |---|---|
 | `rw collect` | Fetch sources, save a snapshot, list gaps |
-| `rw facts` | Extract and calculate facts |
+| `rw facts [--skip-news]` | Extract and calculate facts; `--skip-news` reuses the last reading |
 | `rw select` | Score, merge and choose stories |
-| `rw write briefing\|stories\|episode [--audience]` | Generate drafts |
+| `rw write briefing\|stories\|episode [--audience] [--replay]` | Generate drafts; `--replay` uses the saved AI answers and needs no key |
 | `rw check` | Run every blocking rule |
 | `rw voice estimate\|export\|build [--mode]` | Count characters, export text, make or match clips |
 | `rw render [--chapter N] [--preview]` | Render changed chapters and join |

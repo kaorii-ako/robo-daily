@@ -1,0 +1,59 @@
+close_times: {US: "16:00", EU: "17:35", BK: "17:00", T: "15:35", KS: "15:35", TW: "13:35", HK: "16:15", NS: "15:35", JK: "16:20", KL: "17:05", SI: "17:20", SA: "18:05", MX: "15:05"}
+groups:
+  us:
+    market: US
+    unit: index
+    items: {"^GSPC": S&P 500, "RSP": S&P 500 แบบถ่วงน้ำหนักเท่ากัน (ETF RSP), "^IXIC": Nasdaq Composite, "^NDX": Nasdaq-100, "^DJI": Dow Jones, "^RUT": Russell 2000, "^SOX": ดัชนีหุ้นชิป SOX, "^VIX": ดัชนีความผันผวน VIX}
+  europe:
+    market: EU
+    unit: index
+    items: {"^STOXX": STOXX 600, "^GDAXI": DAX, "^FTSE": FTSE 100, "^FCHI": CAC 40}
+  japan: {market: T, unit: index, items: {"^N225": Nikkei 225}}
+  korea: {market: KS, unit: index, items: {"^KS11": KOSPI}}
+  taiwan: {market: TW, unit: index, items: {"^TWII": TAIEX}}
+  hongkong: {market: HK, unit: index, items: {"^HSI": Hang Seng}}
+  india: {market: NS, unit: index, items: {"^NSEI": Nifty 50}}
+  indonesia: {market: JK, unit: index, items: {"^JKSE": Jakarta Composite}}
+  malaysia: {market: KL, unit: index, items: {"^KLSE": KLCI}}
+  singapore: {market: SI, unit: index, items: {"^STI": Straits Times}}
+  brazil: {market: SA, unit: index, items: {"^BVSP": Bovespa}}
+  mexico: {market: MX, unit: index, items: {"^MXX": IPC เม็กซิโก}}
+  thai_index: {market: BK, unit: index, items: {"^SET.BK": SET Index, "^SET50.BK": ดัชนี SET50}}
+  thai_stock:
+    market: BK
+    unit: thb
+    items: {"PTT.BK": PTT, "PTTEP.BK": PTTEP, "DELTA.BK": DELTA, "ADVANC.BK": ADVANC, "KBANK.BK": KBANK, "SCB.BK": SCB, "GULF.BK": GULF, "AOT.BK": AOT, "CPALL.BK": CPALL, "TDEX.BK": กองทุน ETF TDEX}
+  us_stock:
+    market: US
+    unit: usd
+    items: {"AAPL": Apple, "MSFT": Microsoft, "NVDA": NVIDIA, "GOOGL": Alphabet, "AMZN": Amazon, "META": Meta, "TSLA": Tesla, "AVGO": Broadcom, "KLAC": KLA, "AMAT": Applied Materials, "LRCX": Lam Research}
+  sector:
+    market: US
+    unit: usd
+    move_only: true
+    items: {"XLC": กลุ่มสื่อสาร, "XLK": กลุ่มเทคโนโลยี, "XLF": กลุ่มการเงิน, "XLE": กลุ่มพลังงาน, "XLV": กลุ่มสุขภาพ, "XLP": กลุ่มสินค้าจำเป็น, "XLY": กลุ่มสินค้าฟุ่มเฟือย, "XLI": กลุ่มอุตสาหกรรม, "XLU": กลุ่มสาธารณูปโภค, "XLB": กลุ่มวัสดุ, "XLRE": กลุ่มอสังหาริมทรัพย์}
+  theme:
+    market: US
+    unit: usd
+    move_only: true
+    since_fed: true
+    items: {"SMH": ธีมเซมิคอนดักเตอร์ (SMH), "AIQ": ธีม AI (AIQ), "CIBR": ธีมไซเบอร์ซีเคียวริตี (CIBR), "ITA": ธีมกลาโหม (ITA), "URA": ธีมยูเรเนียม (URA), "GDX": ธีมหุ้นเหมืองทอง (GDX), "COPX": ธีมหุ้นเหมืองทองแดง (COPX), "IBB": ธีมไบโอเทค (IBB)}
+  commodity:
+    market: ALWAYS
+    unit: usd
+    items: {"BZ=F": น้ำมันดิบเบรนท์ (ต่อบาร์เรล), "CL=F": น้ำมันดิบ WTI (ต่อบาร์เรล), "GC=F": ทองคำ (ต่อออนซ์), "SI=F": เงิน (ต่อออนซ์), "HG=F": ทองแดง (ต่อปอนด์)}
+  currency:
+    market: ALWAYS
+    unit: rate
+    items: {"THB=X": บาทต่อดอลลาร์สหรัฐ, "JPY=X": เยนต่อดอลลาร์สหรัฐ, "DX-Y.NYB": ดัชนีดอลลาร์}
+  crypto: {market: ALWAYS, unit: usd, items: {"BTC-USD": Bitcoin}}
+fred:
+  DFEDTARU: {label: กรอบบนดอกเบี้ยนโยบายเฟด, unit: pct}
+  DFEDTARL: {label: กรอบล่างดอกเบี้ยนโยบายเฟด, unit: pct}
+  T10YIE: {label: เงินเฟ้อคาดการณ์ 10 ปีของสหรัฐฯ, unit: pct}
+  DFII10: {label: อัตราผลตอบแทนที่แท้จริง 10 ปีของสหรัฐฯ, unit: pct}
+  BAMLH0A0HYM2: {label: ส่วนต่างผลตอบแทนหุ้นกู้ High Yield สหรัฐฯ, unit: pct}
+  BAMLC0A0CM: {label: ส่วนต่างผลตอบแทนหุ้นกู้ Investment Grade สหรัฐฯ, unit: pct}
+  UNRATE: {label: อัตราว่างงานสหรัฐฯ, unit: pct}
+  CPIAUCSL: {label: เงินเฟ้อทั่วไปสหรัฐฯ (CPI) เทียบปีก่อน, unit: pct, yoy: true}
+  PCEPILFE: {label: เงินเฟ้อพื้นฐานสหรัฐฯ (Core PCE) เทียบปีก่อน, unit: pct, yoy: true}

@@ -7,9 +7,14 @@ Constrained fields are listed as `Entity.field` with their rule. This file is th
 - `Source.licence_status`: `cleared`, `demo_only` or `unknown`; default `demo_only`.
 - `Source.terms_url`: required.
 
+Also stores a short key that matches `config/sources.yaml`.
+
 ## Snapshot
 One saved collection run: edition date, start and end time, raw structured responses without article text, and a list of gaps.
 - `Snapshot.edition_date`: required, Bangkok date.
+
+## PricePoint
+One daily value of a price, index or yield series: series, day, value and volume. One row per series and day.
 
 ## Article
 - `Article.url`: required, unique.
@@ -26,7 +31,7 @@ Also stores source, publication time and event group. There is no body field.
 - `Fact.formula`: required for `calculated` and `hypothetical`, with input fact IDs.
 - `Fact.conflict_group`: nullable; shared by facts that disagree.
 
-Also stores subject, metric, unit, previous value and snapshot. Figures inside a text claim are stored as their own facts.
+Also stores a key such as `ust.10y`, a label, a value type (`number`, `date` or `text`), unit, previous value, inputs and snapshot. `Fact.ref` is a number unique within the snapshot; placeholders use it. Figures inside a text claim are stored as their own facts.
 
 ## Candidate
 - `Candidate.score`: 0 to 100.
@@ -44,6 +49,8 @@ One version of a story for one audience.
 - `Text.word_count`: retail 120 to 180, institutional 300 to 500; from config. Counts model-written sections 2 to 7, not headings, tables, the view or the fund block.
 - `Text.view`: may be empty in draft, must not be empty at publication.
 - `Text.view_origin`: `ai_draft` or `human`.
+
+Texts and briefings also store the model that wrote them and the checks they failed.
 
 Body blocks follow [writer-output.md](contracts/writer-output.md).
 

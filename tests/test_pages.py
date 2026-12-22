@@ -1,0 +1,80 @@
+import socket
+import threading
+import time
+from datetime import date, datetime
+
+import pytest
+import uvicorn
+
+from rw.db import Briefing, Fact, Snapshot, Story, Text, session
+from rw.write.briefing import HEADINGS
+
+DAY = date(2026, 12, 22)
+LONG = "อัตราผลตอบแทนพันธบัตรอยู่ที่ {{fact:1}} หลังตลาดประเมินทิศทางดอกเบี้ยใหม่ ผู้ลงทุนจึงติดตามค่าเงินบาทอย่างใกล้ชิด"
+
+
+def block(text=LONG, kind="fact"):
+    return {"kind": kind, "text": text, "fact_ids": [1]}
+
+
+@pytest.fixture
+def site(home):
+    with session() as db:
+        saved = Snapshot(edition_date=DAY, started_at=datetime(2026, 12, 22, 5), finished_at=datetime(2026, 12, 22, 5, 1), gaps=["ทดสอบ"])
+        db.add(saved)
+        db.flush()
+        db.add(Fact(snapshot_id=saved.id, ref=1, key="ust.10y", label="ผลตอบแทน", kind="observed", value_type="number", value="5.02",
+                    unit="pct", period="2026-12-21", source_name="ทดสอบ", source_url="https://example.com/" + "a" * 160))
+        story = Story(snapshot_id=saved.id, rank=1, kind="theme", question="ทำไม", tickers=["UST10Y"])
+        db.add(story)
+        db.flush()
+        table = {"headers": ["รายการ", "ค่าล่าสุด", "ช่วงเวลา"], "rows": [["ผลตอบแทน", "{{fact:1}}", "ปิดล่าสุด"]]}
+        db.add(Text(story_id=story.id, audience="retail", headline="<b>พาดหัว</b> ทดสอบ", excerpt=LONG, word_count=150, model="t",
+                    body={"sections": {"what_happened": [block()]}, "table": table}, view=[]))
+        sections = [{"heading": h, "blocks": [block()], "table": table} for h in HEADINGS]
+        db.add(Briefing(snapshot_id=saved.id, edition_date=DAY, bottom_line=[block()], market_status=[block()], sections=sections, model="t"))
+        db.commit()
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config("rw.web:app", port=port, log_level="error"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    while not server.started:
+        time.sleep(0.02)
+    yield f"http://127.0.0.1:{port}"
+    server.should_exit = True
+    thread.join()
+
+
+def visit(page, url):
+    from playwright.sync_api import Error
+
+    try:
+        page.goto(url)
+    except Error:
+        page = page.context.new_page()
+        page.goto(url)
+    return page
+
+
+@pytest.mark.pages
+def test_pages_fit_and_show_required_labels(site):
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        for width in (390, 1440):
+            page = browser.new_page(viewport={"width": width, "height": 900})
+            for path in ("", "/briefing", "/stories/1?audience=retail"):
+                page = visit(page, f"{site}/preview/{DAY}{path}")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, path)
+                assert page.evaluate("document.fonts.ready.then(() => document.fonts.check('16px \"IBM Plex Sans Thai Looped\"', 'ก'))")
+                text = page.inner_text("body")
+                assert "การลงทุนมีความเสี่ยง" in text and "ใช้ AI ช่วยเขียน" in text and "ข้อมูล ณ 22 ธ.ค. 2569" in text
+                assert "ฉบับร่าง" in text and "{{" not in text
+            assert "รอทีมจัดการลงทุน" in text
+            assert "<b>พาดหัว</b>" in page.inner_text("h1")
+            page.click("a.cite")
+            assert page.url.endswith("#s1")
+        browser.close()

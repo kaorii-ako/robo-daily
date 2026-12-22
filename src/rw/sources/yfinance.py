@@ -1,0 +1,93 @@
+from datetime import datetime, time, timedelta
+
+import yfinance
+
+from rw.config import load, tz
+from rw.sources.base import Observation, Result, SourceUnavailable
+
+
+def instruments():
+    book = load("instruments")
+    for group, spec in book["groups"].items():
+        for symbol, label in spec["items"].items():
+            yield symbol, label, group, spec
+
+
+def page(symbol):
+    return f"https://finance.yahoo.com/quote/{symbol}"
+
+
+def closed_sessions(history, market):
+    history = history.dropna(subset=["Close"])
+    if market == "ALWAYS" or history.empty:
+        return history
+    last = history.index[-1]
+    hour, minute = map(int, load("instruments")["close_times"][market].split(":"))
+    closes = datetime.combine(last.date(), time(hour, minute), last.tzinfo) + timedelta(minutes=15)
+    return history if datetime.now(last.tzinfo) >= closes else history.iloc[:-1]
+
+
+def fetch_one(symbol):
+    ticker = yfinance.Ticker(symbol)
+    history = ticker.history(period="3mo", auto_adjust=False)
+    previous = None
+    if len(history) == 1:
+        try:
+            previous = float(ticker.info["regularMarketPreviousClose"])
+        except Exception:
+            previous = None
+    return history, previous
+
+
+def fetch():
+    from concurrent.futures import ThreadPoolExecutor
+
+    result, entries, last_only = Result(), list(instruments()), []
+    with ThreadPoolExecutor(8) as pool:
+        jobs = [(entry, pool.submit(fetch_one, entry[0])) for entry in entries]
+    for (symbol, label, _, spec), job in jobs:
+        try:
+            history, previous = job.result()
+            history = closed_sessions(history, spec["market"])
+            if history.empty and previous and spec["market"] == "BK":
+                last_only.append((symbol, label, spec, previous))
+                continue
+            if history.empty:
+                raise SourceUnavailable("ไม่มีราคาปิดล่าสุด")
+        except Exception as error:
+            result.gaps.append(f"Yahoo Finance: {label} ({str(error)[:80]})")
+            continue
+        days = [(stamp.date().isoformat(), float(row.Close), float(row.Volume)) for stamp, row in history.iterrows()]
+        result.points += [{"series": f"px.{symbol}", "day": d, "value": v, "volume": q} for d, v, q in days]
+        if len(days) > 1:
+            previous = days[-2][1]
+        as_of = days[-1][0]
+        if spec["market"] == "ALWAYS":
+            as_of = f"{as_of} {datetime.now(tz()):%H:%M}"
+        result.observations.append(
+            Observation(
+                key=f"px.{symbol}",
+                label=label,
+                value=repr(round(days[-1][1], 4)),
+                unit=spec["unit"],
+                period=as_of,
+                source="yfinance",
+                url=page(symbol),
+                previous=repr(round(previous, 4)) if previous else None,
+            )
+        )
+        if len(days) == 1:
+            result.gaps.append(f"Yahoo Finance: {label} มีเพียงราคาล่าสุด ยังวาดกราฟไม่ได้")
+    thai_days = [p["day"] for p in result.points if p["series"] == "px.PTT.BK"]
+    for symbol, label, spec, previous in last_only:
+        if not thai_days:
+            result.gaps.append(f"Yahoo Finance: {label} ไม่ทราบวันที่ของราคาปิด")
+            continue
+        result.points.append({"series": f"px.{symbol}", "day": thai_days[-1], "value": previous, "volume": None})
+        result.observations.append(
+            Observation(f"px.{symbol}", label, repr(round(previous, 4)), spec["unit"], thai_days[-1], "yfinance", page(symbol))
+        )
+        result.gaps.append(f"Yahoo Finance: {label} มีเพียงราคาปิดล่าสุด ยังคำนวณการเปลี่ยนแปลงและวาดกราฟไม่ได้")
+    if not result.observations:
+        raise SourceUnavailable("Yahoo Finance ไม่ส่งข้อมูลกลับมา")
+    return result

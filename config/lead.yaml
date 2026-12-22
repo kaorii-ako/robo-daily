@@ -1,0 +1,5 @@
+kind: theme
+question: อัตราผลตอบแทนพันธบัตรสหรัฐฯ สูงขึ้น แล้วทำไมผลตอบแทนที่คนไทยได้รับอาจต่ำกว่านั้นมาก
+tickers: [UST10Y, USDTHB]
+fact_keys: [ust., fred.DFEDTAR, fred.T10YIE, fred.DFII10, bot., px.THB=X, px.DX-Y.NYB, px.GC=F, px.^GSPC, calc.hedge, calc.fx, news.]
+chart: ust.10y

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% import "_parts.html" as parts %}
+{% block switch %}<nav class="switch" aria-label="เลือกฉบับ">
+{% for key, name in (("retail", "รายย่อย"), ("institutional", "สถาบัน")) %}<a href="/preview/{{ day }}/stories/{{ rank }}?audience={{ key }}"{% if key == audience %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>{% endblock %}
+{% block content %}
+<article>
+<div class="lead"><h1>{{ headline }}</h1><p>{{ excerpt }}</p>
+<div class="chips">{% for t in tickers %}<span class="chip">{{ t }}</span>{% endfor %}<span class="chip">{{ thai_day }}</span><span class="chip">{{ words }} คำ</span></div></div>
+{% if chart %}<figure class="card" style="margin-inline:0"><figcaption><h2>{{ chart.title }}</h2></figcaption>{{ chart.svg }}<p class="meta">ที่มา: {{ chart.source }}, {{ chart.period }}</p></figure>{% endif %}
+{% for s in sections %}<section class="card"><h2>{{ s.heading }}</h2>{{ parts.blocks(s.blocks) }}</section>{% endfor %}
+{% if table %}<section class="card"><h2>ตารางข้อมูล</h2>{{ parts.table(table) }}</section>{% endif %}
+<section class="card"><h2>มุมมองของ Robowealth</h2>
+{% if view %}{% if view_draft %}<span class="tag">{{ labels.view_draft }}</span>{% endif %}{{ parts.blocks(view) }}{% else %}<p class="gap">{{ labels.view_empty }}</p>{% endif %}</section>
+</article>
+{{ parts.sources(citations) }}
+{% endblock %}

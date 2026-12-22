@@ -1,0 +1,27 @@
+timezone: Asia/Bangkok
+data_dir: data
+labels:
+  disclaimer: การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจ ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน
+  ai: จัดทำโดยใช้ AI ช่วยเขียน และต้องผ่านการอนุมัติจากทีมงานก่อนเผยแพร่
+  demo: ข้อมูลสำหรับสาธิตเท่านั้น
+  view_draft: ร่างโดย AI รอทีมจัดการลงทุนอนุมัติ
+  view_empty: รอทีมจัดการลงทุน
+  not_found: ไม่พบข้อมูล
+lengths:
+  retail: [120, 180]
+  institutional: [300, 500]
+writer:
+  provider: gemini
+  models: [gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash, gemini-3.5-flash-lite]
+  requests_per_minute: 5
+  timeout_s: 90
+  tries_per_model: 3
+reader:
+  provider: local
+  model: Qwen3.5-9B-Q4_K_M
+  url: http://127.0.0.1:8089
+  max_articles: 14
+  per_topic: 2
+  parallel: 3
+  max_chars: 6000
+news_max_age_hours: 36

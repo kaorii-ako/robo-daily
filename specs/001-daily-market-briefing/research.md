@@ -44,10 +44,10 @@ A section with no facts says "ไม่พบข้อมูล" rather than bei
 
 ## Writing model
 
-- **Decision**: `gemini-3.8-flash` writes. A local Ollama model reads articles and is the backup writer.
+- **Decision**: `gemini-3.8-flash` writes. A local model reads articles through `llama-server`. If Gemini's main model is busy, the next free Gemini model is used and its name is stored with the text.
 - **Rationale**: It is Google's current Flash model and has a free tier (docs). Free-tier content is used to improve Google's products and may be read by people, so it receives facts only. Limits are shown per account in AI Studio. The key holder must be 18 or older.
 - **Rejected**: Google Search grounding. Its terms forbid storing results or using them to collect facts.
-- **Open**: the local model is chosen in Phase 1 by comparing how accurately candidates extract Thai and English facts. None is installed in Ollama yet.
+- **Chosen in Phase 1**: `Qwen3.5-9B-Q4_K_M`, already on the owner's machine, run by an existing `llama-server` because the installed Ollama lacks its runner program. It was checked by hand on Thai and English articles, not against a scored test set. Code drops any claim or figure whose quote, number, unit or direction does not match the article. It was poor at choosing headlines, so a fixed quota per market topic does that.
 
 ## Voice
 

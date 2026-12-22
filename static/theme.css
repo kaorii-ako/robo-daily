@@ -1,0 +1,24 @@
+@font-face { font-family: "IBM Plex Sans Thai Looped"; src: url("fonts/IBMPlexSansThaiLooped-Regular.ttf"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans Thai Looped"; src: url("fonts/IBMPlexSansThaiLooped-Medium.ttf"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans Thai Looped"; src: url("fonts/IBMPlexSansThaiLooped-SemiBold.ttf"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans Thai Looped"; src: url("fonts/IBMPlexSansThaiLooped-Bold.ttf"); font-weight: 700; font-display: swap; }
+:root {
+  --brand: #245bff;
+  --brand-bright: #0056ff;
+  --navy: #061237;
+  --heading: #101e3a;
+  --text: #4f5661;
+  --page: #eaf2ff;
+  --card: #ffffff;
+  --panel: #fafafc;
+  --line: #eaebf1;
+  --chip: #e5ecff;
+  --up: #0b7756;
+  --down: #c0343a;
+  --warn: #8a5a00;
+  --warn-soft: #fff4e5;
+  --gradient: linear-gradient(90deg, #2a59ff, #4778fb, #0c24b8, #3030ce);
+  --radius: 12px;
+  --radius-small: 8px;
+  --font: "IBM Plex Sans Thai Looped", "IBM Plex Sans Thai", Thonburi, sans-serif;
+}

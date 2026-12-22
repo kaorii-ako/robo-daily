@@ -1,0 +1,7 @@
+{% macro blocks(items) %}{% for b in items %}<p class="{{ b.kind }}">{{ b.html }}</p>{% endfor %}{% endmacro %}
+{% macro table(t) %}{% if t %}<div class="scroll"><table class="stack"><thead><tr>{% for h in t.headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in t.rows %}<tr>{% for cell in row %}<td data-label="{{ t.headers[loop.index0] }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}{% endmacro %}
+{% macro sources(items) %}<section class="card"><h2>แหล่งข้อมูล</h2><ol class="sources">{% for c in items %}<li id="s{{ loop.index }}">
+{{ c.label }}: {{ c.kind }}, {{ c.period }}<br>
+{% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}{% if c.published %}, เผยแพร่ {{ c.published }}{% endif %}
+{% if c.formula %}<br>วิธีคำนวณ: {{ c.formula }}{% endif %}{% if c.conflict %}<br><span class="tag">แหล่งข้อมูลไม่ตรงกัน</span>{% endif %}</li>{% endfor %}</ol></section>{% endmacro %}
