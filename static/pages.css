@@ -17,7 +17,7 @@ h2 { font-size: 20px; line-height: 1.5; font-weight: 600; }
 .lead { padding: 24px 0 8px; }
 .lead p { margin: 8px 0 0; }
 .meta { font-size: 14px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .chip { background: var(--chip); color: var(--heading); border-radius: 6px; padding: 2px 10px; font-size: 13px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 16px 0; }
 .card p { margin: 12px 0 0; overflow-wrap: break-word; }
@@ -93,7 +93,7 @@ h3 { font-size: 16px; font-weight: 600; margin: 20px 0 0; }
 .pick h2 { margin-top: 12px; }
 .pick h2 a { color: var(--heading); text-decoration: none; }
 .pick h2 a:hover { text-decoration: underline; }
-.state.turned_up { background: #e4f5ee; color: var(--up); border-color: transparent; }
-.state.slowing { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
-.state.falling { background: #fdecec; color: #a3282e; border-color: transparent; }
 @media (max-width: 600px) { .strip { grid-template-columns: repeat(2, 1fr); } .spark { width: 84px; } }
+input:not([type=file], [type=hidden]) { width: 100%; font: inherit; font-size: 16px; min-height: 44px; border: 1px solid #8b93a1; border-radius: var(--radius-small); padding: 8px 12px; }
+button.quiet { background: #fff; color: var(--brand); border: 1px solid var(--brand); }
+button:disabled { background: #8b93a1; cursor: not-allowed; }
