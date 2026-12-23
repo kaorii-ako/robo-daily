@@ -68,10 +68,11 @@ uv run rw --date 2026-12-22 write stories
 - Prices stop at 08:00 Bangkok on the edition date, and moves are adjusted for dividends and splits.
 
 ## Online
-- Nothing new is online, and no share links work. The stock version was taken down on 23 December and stays in Git (commit `5cf5db1` and the `site` branch).
-- Two older drafts of the first company page remain on Vercel behind the owner's login. https://robo-daily-draft.vercel.app is public and shows only "Private draft."
-- The Vercel plan is Hobby. It can require a login, but only the account owner can pass it, so colleagues cannot be let in without a share link. Upload nothing until that changes.
-- `vercel.json` turns off automatic deployments. Never use `vercel deploy --prod` for drafts.
+- https://robo-daily-draft.vercel.app is public with no login. The owner asked for this on 23 December. It is a read-only copy of the demo pages: no review tools, forms or database, and it asks search engines not to list it.
+- To update it: `RW_DATA_DIR=data/demo uv run rw --date DATE site`, copy `.vercel/project.json` into `data/demo/site/.vercel/`, then run `vercel deploy --prod` inside `data/demo/site`. It never updates by itself. Never run that command from the project folder.
+- Only published items are copied. A link to anything unpublished stops the build.
+- Two older drafts remain on Vercel behind the owner's login. `vercel.json` turns off automatic deployments, so a Git push does not change the site.
+- The demo copy was approved by a test account. The company has not reviewed it.
 - Robowealth's terms ban unapproved bots and copying its content. Only link to it, and never read it automatically.
 - Section 11 of the sample briefing is invented text. The original must never be committed.
 

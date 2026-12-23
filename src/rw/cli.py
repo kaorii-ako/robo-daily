@@ -162,6 +162,13 @@ def amend(args):
         print("แก้", events.amend(db, args.slug, args.old, args.new, args.why, args.date), "จุด")
 
 
+def site(args):
+    from rw.site import build
+
+    folder, made = build(args.date)
+    print(folder, *made, sep="\n")
+
+
 def demo(args):
     from rw.demo import make
 
@@ -265,6 +272,7 @@ def main():
         command.add_argument(name)
     command.set_defaults(run=amend)
     commands.add_parser("demo").set_defaults(run=demo)
+    commands.add_parser("site").set_defaults(run=site)
     command = commands.add_parser("video")
     command.add_argument("--voice", choices=["mock", "clips", "api"], default="mock")
     command.set_defaults(run=video)
