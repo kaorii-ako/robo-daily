@@ -1,14 +1,14 @@
 import copy
 import itertools
 import re
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 import yaml
 from sqlalchemy import select, text
 from sqlalchemy.exc import DatabaseError
 
-from rw import checks, events, groups, recheck, web
+from rw import checks, claims, events, groups, recheck, web
 from rw.cite import Citations
 from rw.config import ROOT, settings
 from rw.db import Chain, ChainLink, Claim, Event, EventPart, Fact, Source, StatusCheck, Warning, Weight, session
@@ -356,3 +356,30 @@ def test_group_settings():
 def test_new_advice_phrases_and_allowed_ones():
     assert checks.advice("ควรสับเปลี่ยนไปกองทุนอื่น") and checks.advice("อย่าเพิ่งตกใจ")
     assert not checks.advice("คณะกรรมการจะประกาศผลตามกำหนด")
+
+
+def weekly_prices(step, start=date(2023, 1, 6), weeks=300):
+    return {str(start + timedelta(weeks=n)): 100 * (1 + step * n / 100 + (0.4 if n % 2 else 0) / 100) for n in range(weeks)}
+
+
+@pytest.mark.parametrize("group_step, outcome", [(0.1, "right"), (2.0, "wrong"), (0.5, "unclear")])
+def test_a_due_claim_is_marked_right_wrong_or_unclear(home, chip, monkeypatch, group_step, outcome):
+    prices = {"SMH": weekly_prices(group_step), "ACWI": weekly_prices(0.5)}
+    monkeypatch.setattr("rw.history.read", lambda symbol: prices[symbol])
+    with session() as db:
+        event, _ = put(db, chip)
+        claim(db, event, benchmark="ACWI", neutral_band_json={"until": "2026-12-22", "4": 0.001, "13": 0.005})
+        assert claims.check(db, date(2027, 1, 19)) == []
+        due = {r.weeks: r.outcome for r in claims.check(db, date(2027, 4, 1))}
+        assert due == {4: due[4], 13: outcome} and claims.check(db, date(2027, 4, 1)) == []
+
+
+@pytest.mark.parametrize("until, first, last, good", [
+    ("2026-12-22", "2026-12-24", "2027-03-24", True), ("2026-12-23", "2026-12-24", "2027-03-24", False), ("2026-12-22", "2026-12-23", "2027-03-24", False), ("2026-12-22", "2026-12-24", "2027-03-25", False),
+])
+def test_a_result_must_use_the_right_dates(until, first, last, good):
+    made = Claim(id=1, published_at="2026-12-23T07:00:00+00:00", neutral_band_json={"until": until})
+    if good:
+        return claims.on_time(made, date(2027, 3, 24), first, last)
+    with pytest.raises(claims.WrongDate, match="E601"):
+        claims.on_time(made, date(2027, 3, 24), first, last)
