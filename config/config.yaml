@@ -15,6 +15,7 @@ writer:
   provider: gemini
   models: [gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash, gemini-3.5-flash-lite]
   requests_per_minute: 5
+  requests_per_run: 10
   timeout_s: 90
   tries_per_model: 3
 reader:
@@ -25,6 +26,7 @@ reader:
   per_topic: 2
   parallel: 3
   max_chars: 6000
+  per_story: 6
 news_max_age_hours: 36
 
 tolerance: {move: 0.05, pct: 0.03, index: 0.001, usd: 0.005, rate: 0.003, thb: 0.001}
@@ -59,6 +61,23 @@ experts:
   show_own_pages: true
   new_days: 7
   hide_after_days: 90
+voice:
+  api_enabled: false
+  model: eleven_v4
+  name: Bua - Warm Conversational Thai Female
+  language: th
+  output: mp3_44100_128
+  stability: 0.50
+  similarity: 0.75
+  clone_strength: 0
+  segment_characters: 1800
+  usd_per_1000: 0.08
+  monthly_characters: 10000
+  characters_per_second: 15
+video:
+  test_label: ตัวอย่างทดสอบ
+  caption_characters: 88
+  screen_characters: 420
 approval_label: ทดสอบการอนุมัติ ใช้ภายในเท่านั้น
 hosts: [127.0.0.1, localhost]
 session_hours: 12

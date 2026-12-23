@@ -11,7 +11,7 @@
 <div class="chips">{% for c in s.chips %}<span class="level {{ c.tone }}">{{ c.level }}: {{ c.group }} {{ c.span }} มั่นใจ{{ c.confidence }}</span>{% else %}<span class="chip">ยังไม่มีคำเตือน</span>{% endfor %}</div>
 <p><strong>เกิดอะไรขึ้น:</strong> {{ s.what }}</p>
 <p><strong>เพราะอะไรจึงสำคัญ:</strong> {{ s.why }}</p>
-<p><strong>อาจกระทบ:</strong> กลุ่ม{{ s.groups|join(" กลุ่ม") }} และกองทุนที่ถือหุ้นกลุ่มเหล่านี้</p>
+<p><strong>อาจกระทบ:</strong> กลุ่ม{{ s.groups|join(" กลุ่ม") }} และกองทุนที่ลงทุนในกลุ่มนี้</p>
 {% if s.warning %}<div class="alert"><p><strong>{{ s.warning.level }} {{ s.warning.group }} ช่วง {{ s.warning.span }}:</strong> {{ s.warning.mechanism }}</p>
 <p><strong>เหตุผลแย้ง:</strong> {{ s.warning.counter }}</p>
 <p><strong>สิ่งที่จะหักล้างมุมมองนี้:</strong> {{ s.warning.end }}</p></div>{% endif %}

@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from rw import events, experts, recheck, verify
 from rw.cite import PRICE, Citations, price_time
-from rw.config import load, settings
+from rw.config import load, settings, tz
 from rw.db import FINAL, Day, Event, Fact, FactInput, Weight
 from rw.event_page import CONFIDENCE, LEVEL, ORDER, approval, bangkok, digest, effects, shown_warnings, thai
 from rw.facts import edition_facts, unsourced
@@ -15,6 +15,7 @@ from rw.groups import group, groups, holdings
 
 SPAN = {"3-12m": "3 ถึง 12 เดือน", "1-3y": "1 ถึง 3 ปี"}
 MOOD = {(1,): "ปิดบวก", (-1,): "ปิดลบ", (0,): "ปิดทรงตัว"}
+HIDDEN = {"watch": "สิ่งที่ต้องติดตามเหลือ 3 รายการ เพื่อให้ทุกเรื่องอยู่ในหน้าเดียว", "experts": "มุมมองผู้เชี่ยวชาญย้ายไปดูที่หน้ากลุ่ม เพื่อให้ทุกเรื่องอยู่ในหน้าเดียว"}
 US = (("S&P 500", "mv.^GSPC"), ("Nasdaq-100", "mv.^NDX"))
 
 
@@ -43,6 +44,8 @@ def candidates(db, day):
             left_out.append([event.title_th, "คะแนนไม่ถึงเกณฑ์"])
         elif problems:
             left_out.append([event.title_th, problems[0]])
+        elif not events.current_links(db, event):
+            left_out.append([event.title_th, "E201: ยังบอกไม่ได้ว่ากระทบกลุ่มใด"])
         elif len(kept) == rules["max_stories"]:
             left_out.append([event.title_th, f"เกิน {rules['max_stories']} เรื่อง"])
         else:
@@ -163,19 +166,20 @@ class Page:
         days = {m["fact"].period for m in moves}
         return sides | {"day": thai(days.pop()) if len(days) == 1 else None, "total": len(moves)} if moves else None
 
-    def watch(self):
-        planned = [f for f in self.market.values() if f.key.startswith("cal.")] + [self.cite.facts[n] for e in self.events for n in e.details_json["daily"]["watch"]]
-        coming = sorted({(f.value, f.id): f for f in planned if f.value_type == "date" and f.value[:10] >= str(self.day)}.items())
+    def watch(self, since):
+        told = [t["words"] for n, t in load("story_topics")["topics"].items() if any(e.slug.startswith(n.replace("_", "-")) for e in self.events)]
+        planned = [f for f in self.market.values() if f.key.startswith("cal.") and not (f.value == str(self.day) and any(re.search(w, f.label, re.I) for w in told))] + [self.cite.facts[n] for e in self.events for n in e.details_json["daily"]["watch"]]
+        coming = sorted({(f.value, f.id): f for f in planned if f.value_type == "date" and f.value[:10] >= str(self.day) and (" " not in f.value or f.value >= since)}.items())
         return [{"label": f.label.removeprefix("กำหนดการ: ").removesuffix(" เวลาไทย"), "when": self.say("สิ่งที่ต้องติดตาม", ref(f)), "timed": " " in f.value} for _, f in coming][: self.rules["max_watch"]]
 
 
-def compose(db, day, saved, facts, stories, view):
+def compose(db, day, saved, facts, stories, view, cut=()):
     page = Page(db, day, facts, stories)
     moves = page.moves()
     nodes = {link.to_node for e in stories for _, link in events.current_links(db, e)}
     data = {
         "headline": page.headline(), "lines": page.lines(moves), "market": page.table(), "stories": [page.story(e) for e in stories], "moves": page.split(moves),
-        "experts": experts.featured(db, nodes, day), "watch": page.watch(), "view": {"text": view.view_th, "by": view.view_by} if view and view.view_th.strip() else None,
+        "experts": None if "experts" in cut else experts.featured(db, nodes, day), "watch": page.watch(saved.finished_at.astimezone(tz()).strftime("%Y-%m-%d %H:%M"))[: 3 if "watch" in cut else None], "view": {"text": view.view_th, "by": view.view_by} if view and view.view_th.strip() else None,
         "day": thai(str(day)), "as_of": bangkok(saved.finished_at.astimezone().isoformat()),
     }
     checked = [p for v in (data["experts"] or {"views": []})["views"] for p in v["problems"]]
@@ -193,23 +197,32 @@ def length(html):
     return len(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", article)).strip())
 
 
+def fit(measure, stories, limit):
+    stories, left_out = list(stories), []
+    while True:
+        for cut in ([], ["watch"], ["watch", "experts"]):
+            size = measure(stories, cut)
+            if size <= limit:
+                return stories, cut, size, left_out
+        if len(stories) < 2:
+            return stories, cut, size, left_out
+        left_out.insert(0, [stories.pop().title_th, f"หน้าเกิน {limit:,} ตัวอักษร"])
+
+
 def build(db, day, render, event_hash):
     saved, facts = edition_facts(db, day)
     view, limit = db.scalar(select(Day).where(Day.day == str(day))), settings()["daily"]["max_characters"]
     stories, left_out = candidates(db, day)
-    while True:
-        data, found, page = compose(db, day, saved, facts, stories, view)
-        body = render(data)
-        size = length(body)
-        if size <= limit or len(stories) < 2:
-            break
-        left_out.insert(0, [stories.pop().title_th, f"หน้าเกิน {limit:,} ตัวอักษร"])
+    stories, cut, size, over = fit(lambda some, less: length(render(compose(db, day, saved, facts, some, view, less)[0])), stories, limit)
+    left_out = over + left_out
+    data, found, page = compose(db, day, saved, facts, stories, view, cut)
+    body = render(data)
     if size > limit:
         found.append(f"ความยาว: หน้านี้ยาว {size:,} ตัวอักษร เกินเกณฑ์ {limit:,}")
     hashes = {e.id: event_hash(db, e) for e in stories}
     waiting = [f"E701: ต้องอนุมัติเรื่องนี้ก่อน {e.title_th}" for e in stories if recheck.changed(db, e) or not approval(db, "event", e.id, hashes[e.id])]
     return {
-        "stale": [p for e in stories for p in recheck.problems(db, e)], "day": day, "headline": str(data["headline"].striptags()), "body": body, "problems": list(dict.fromkeys(found)), "waiting": waiting, "left_out": left_out, "hidden": page.hidden, "single": page.single, "prices": page.prices, "cited": [page.cite.facts[n] for n in page.cite.order], "size": size, "events": stories,
+        "stale": [p for e in stories for p in recheck.problems(db, e)], "day": day, "headline": str(data["headline"].striptags()), "body": body, "problems": list(dict.fromkeys(found)), "waiting": waiting, "left_out": left_out, "cut": [HIDDEN[name] for name in cut], "hidden": page.hidden, "single": page.single, "prices": page.prices, "cited": [page.cite.facts[n] for n in page.cite.order], "size": size, "events": stories,
         "snapshot": saved, "view": view, "hash": digest([body, *hashes.values()]), "nodes": {link.to_node for e in stories for _, link in events.current_links(db, e)},
     }
 

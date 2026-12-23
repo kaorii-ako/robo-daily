@@ -7,6 +7,7 @@
 <section class="card internal"><h2>สำหรับผู้ตรวจ</h2>
 <p>ความยาว {{ "{:,}".format(built.size) }} จาก {{ "{:,}".format(limit) }} ตัวอักษร รหัสเนื้อหา <code>{{ built.hash[:12] }}</code></p>
 {% if built.left_out %}<h3>เรื่องที่ไม่ได้แสดง</h3><ul>{% for title, why in built.left_out %}<li>{{ title }}: {{ why }}</li>{% endfor %}</ul>{% endif %}
+{% if built.cut %}<h3>ส่วนที่ย่อเพื่อให้พอหนึ่งหน้า</h3><ul>{% for c in built.cut %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
 {% if built.hidden %}<h3>แถวตลาดที่ซ่อนไว้</h3><ul>{% for name, why in built.hidden %}<li>{{ name }}: {{ why }}</li>{% endfor %}</ul>{% endif %}
 {% if built.single %}<h3>ตัวเลขที่มีแหล่งเดียว ควรตรวจซ้ำ</h3><p>{{ built.single|join(", ") }}</p>{% endif %}
 <p><a href="/preview/{{ built.day }}">ข้อมูลดิบและบรีฟของวันนี้</a></p>

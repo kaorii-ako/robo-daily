@@ -10,7 +10,7 @@ from rw.config import load
 from rw.db import Article, Briefing, Fact, FactInput, FactSource, Feed, PricePoint, Snapshot, Source, Story, Text, last_date, session
 
 MONTHS = "ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.".split()
-PLACEHOLDER = re.compile(r"\{\{fact:(\d+)(\|about)?\}\}")
+PLACEHOLDER = re.compile(r"\{\{fact:(\d+)(\|about|\|cite)?\}\}")
 
 
 class EditionLocked(Exception):
@@ -94,7 +94,7 @@ def by_ref(facts):
 
 
 def fill(text, facts):
-    return PLACEHOLDER.sub(lambda m: display(facts[int(m[1])], bool(m[2])), text)
+    return PLACEHOLDER.sub(lambda m: "" if m[2] == "|cite" else display(facts[int(m[1])], bool(m[2])), text)
 
 
 def refs_in(text):

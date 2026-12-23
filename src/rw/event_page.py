@@ -19,7 +19,7 @@ KIND = {"fact": "เกิดขึ้นแล้ว", "supported": "มีแ�
 ROLE = {"primary": "เอกสารต้นทาง", "secondary": "แหล่งข่าว", "exposure": "ตัวเลขผลกระทบ", "analog": "เหตุการณ์ในอดีต", "contrary": "หลักฐานแย้ง"}
 LEGAL = {
     "proposed": "เสนอร่างแล้ว", "passed_one": "ผ่านสภาเดียว", "passed": "ผ่านทั้งสองสภา ยังไม่เป็นกฎหมาย", "signed": "เป็นกฎหมายแล้ว รอเริ่มใช้",
-    "in_force": "มีผลบังคับใช้แล้ว", "failed": "ไม่ผ่านเป็นกฎหมาย", "reversed": "ถูกยกเลิก", "not_applicable": "ไม่ใช่เรื่องกฎหมาย",
+    "in_force": "มีผลบังคับใช้แล้ว", "failed": "ไม่ผ่านเป็นกฎหมาย", "reversed": "ถูกยกเลิก", "not_applicable": "เกิดขึ้นแล้ว",
 }
 PART = LEGAL | {"passed": "ยังไม่เริ่ม"}
 OUTCOMES = [("signed", "ประธานาธิบดีลงนาม"), ("unsigned_law", "เป็นกฎหมายโดยไม่ลงนาม"), ("vetoed", "ประธานาธิบดียับยั้ง"), ("died_unsigned", "ตกไปโดยไม่ลงนาม")]
@@ -56,7 +56,7 @@ def effects(db, event, cite, day, only=None, proof=True):
         condition = event.condition_th + " " if event.condition_th else ""
         backing = sorted(evidence.get(link.id, []), key=lambda e: (list(ROLE).index(e.role), e.fact_id))
         yield {
-            "node": link.to_node, "horizon": chain.horizon, "group": group(link.to_node)["name_th"], "origin": "ร่างกฎหมาย" if link.from_node == "event" and event.outcome not in LAW else "กฎหมาย" if link.from_node == "event" else group(link.from_node)["name_th"],
+            "node": link.to_node, "horizon": chain.horizon, "group": group(link.to_node)["name_th"], "origin": "ร่างกฎหมาย" if link.from_node == "event" and event.event_type == "law" and event.outcome not in LAW else ("กฎหมาย" if event.event_type == "law" else "เหตุการณ์นี้") if link.from_node == "event" else group(link.from_node)["name_th"],
             "warning": warning.level if warning else None, "level": LEVEL[warning.level] if warning else None, "direction": link.direction, "direction_th": DIRECTION[link.direction],
             "confidence": CONFIDENCE[link.chain_confidence], "kind": KIND[link.kind], "mechanism": condition + cite.text(link.mechanism_th), "counter": cite.text(link.counter_reason_th),
             "end": cite.text(link.disproved_by_th), "review_by": thai(warning.review_by) if warning else None,

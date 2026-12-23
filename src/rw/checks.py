@@ -88,7 +88,7 @@ def wrong_direction(text, facts):
 
 
 INDEX_NAMES = re.compile(r"Nasdaq-100|Nasdaq Composite|QQQ|S&P 500 แบบถ่วงน้ำหนักเท่ากัน|S&P 500|SET50|SET(?: Index)?(?![A-Za-z])|Dow Jones|Russell 2000|PHLX Semiconductor")
-LOOSE_NAMES = re.compile(r"nasdaq(?!-100(?!\d)| composite)|แนสแด[็]?[กค]|เอสแอนด์พี|s&p(?! 500(?!\d))", re.I)
+LOOSE_NAMES = re.compile(r"nasdaq(?!-100(?!\d)| composite)|แนสแด[็]?[กค]|เอสแอนด์พี|s&p(?! 500(?!\d)| global ratings)", re.I)
 
 
 def index_name(text):

@@ -47,6 +47,10 @@ class Citations:
         out, last = Markup(""), 0
         for match in PLACEHOLDER.finditer(text):
             fact = self.facts.get(int(match[1]))
+            if match[2] == "|cite":
+                out += escape(text[last:match.start()].rstrip()) + self.mark(int(match[1]))
+                last = match.end()
+                continue
             shown = display(fact, bool(match[2])) if fact else "[ไม่พบข้อเท็จจริง]"
             tone = "" if fact and fact.value_type == "text" else "num" if not fact or fact.unit not in ("move", "change") else "up" if not fact.value.startswith("-") else "down"
             out += escape(text[last:match.start()]) + Markup('<span class="{}" title="{}">{}</span>').format(tone, f"ข้อมูล ณ {thai_period(fact.period)}" if fact else "", shown) + self.mark(int(match[1]))

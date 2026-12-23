@@ -45,7 +45,7 @@ def facts():
     return {1: fact(1), 2: fact(2, "-1.5", "move"), 3: fact(3, quote, "", "reported", "text")}
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("RW_DATA_DIR", str(tmp_path))
     shutil.copytree(ROOT / "tests/holdings", tmp_path / "holdings")

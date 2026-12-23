@@ -12,6 +12,18 @@ groups:
     parent:
     proxy: {symbol: AGG, currency: USD, return_type: total}
     benchmark:
+  - id: asset_thai_bonds
+    level: asset
+    name_th: ตราสารหนี้ไทย
+    parent:
+    proxy: {symbol: ABFTH.BK, currency: THB, return_type: total}
+    benchmark:
+  - id: asset_oil
+    level: asset
+    name_th: น้ำมัน
+    parent:
+    proxy: {symbol: BNO, currency: USD, return_type: total}
+    benchmark:
   - id: asset_gold
     level: asset
     name_th: ทองคำ

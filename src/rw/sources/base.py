@@ -1,5 +1,8 @@
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timezone
+from threading import Semaphore
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -7,6 +10,7 @@ import httpx
 from rw.config import load
 
 BROWSER_AGENT = "Mozilla/5.0 (compatible; market-briefing-prototype)"
+_slow = defaultdict(lambda: Semaphore(4))
 
 
 @dataclass
@@ -41,7 +45,8 @@ class SourceUnavailable(Exception):
 
 def get(url, **options):
     headers = {"User-Agent": BROWSER_AGENT} | options.pop("headers", {})
-    response = httpx.get(url, headers=headers, timeout=25, follow_redirects=True, **options)
+    with _slow[urlsplit(url).hostname]:
+        response = httpx.get(url, headers=headers, timeout=25, follow_redirects=True, **options)
     response.raise_for_status()
     return response
 

@@ -20,7 +20,7 @@ FAILED = {
     "vetoed": "ประธานาธิบดีใช้สิทธิยับยั้งร่างกฎหมาย และสภายังไม่ได้ลงมติล้มการยับยั้ง",
     "died_unsigned": "ร่างกฎหมายตกไป เพราะประธานาธิบดีไม่ได้ลงนามและสภาปิดสมัยก่อนครบกำหนด",
 }
-KEY = re.compile(r"\{\{([a-z][\w.]*)\}\}")
+KEY = re.compile(r"\{\{([a-z][\w.]*)(\|cite)?\}\}")
 SCORE = {"exposure": 35, "persistence": 25, "scope": 20, "source_quality": 20}
 WORDS = {"one": 1, "five": 5, "ten": 10}
 HEDGES = ("อาจ", "มีโอกาส", "น่าจะ", "ยังไม่ชัด")
@@ -247,7 +247,7 @@ def assess(content, facts, backing, exposures, weights, statuses, score, day):
             own = link_confidence(Link(link["kind"], e))
             step["own"], step["final"] = capped(own, content["outcome"]), capped(level, content["outcome"])
             used = [s for item in link["evidence"] if item["role"] != "contrary" for s in backing[item["fact"]]] + [s for k in content["lead"] for s in backing[k]]
-            scored = Scored(score, content["persistence_months"], statuses[link["part"] - 1] == "in_force", verify.independent({s.id: s for s in used if s.tier < 3}.values()))
+            scored = Scored(score, content["persistence_months"], (not link.get("part") or statuses[link["part"] - 1] == "in_force"), verify.independent({s.id: s for s in used if s.tier < 3}.values()))
             args = (scored, link["direction"], step["final"], step["measured"], False, step["level"])
             step["warning"], step["reasons"] = warn(*args), reasons(*args)
             step["inputs"] = {
@@ -294,10 +294,10 @@ def save(db, content, files, rows, day):
     plans, blocked = assess(content, facts, backing, exposures, weights, statuses, score, day)
 
     def put(text):
-        lost = [k for k in KEY.findall(text) if k not in facts]
+        lost = [k for k, _ in KEY.findall(text) if k not in facts]
         if lost:
             raise Rejected([f"E101: ไม่พบข้อเท็จจริง {', '.join(lost)}"])
-        return KEY.sub(lambda m: f"{{{{fact:{facts[m[1]].id}}}}}", text)
+        return KEY.sub(lambda m: f"{{{{fact:{facts[m[1]].id}{m[2] or ''}}}}}", text)
 
     legal = "failed" if content["outcome"] in FAILED else content["legal_status"] if content["outcome"] not in LAW else "in_force" if content["law_on"] <= day else "signed"
     event = found or Event(slug=content["slug"], version=0)
@@ -431,3 +431,33 @@ def explain(db, event):
         yield f"    points {link.inputs_json['points']} = {link.inputs_json['score']} -> {link.inputs_json['before_cap']}; shown {link.chain_confidence}; warning {warnings.get((link.to_node, chain.horizon), 'none')}"
     for item in event.details_json["blocked"]:
         yield f"{item['horizon']} -> {item['node']} hidden, {item['code']}: {item['reason']}"
+
+
+def amend(db, slug, old, new, why, day):
+    event = db.scalar(select(Event).where(Event.slug == slug))
+    if event is None or not old.strip() or not why.strip():
+        raise LookupError("ต้องระบุเรื่อง ข้อความเดิม และเหตุผลให้ถูกต้อง")
+    before, count = set(check(db, event, day)), 0
+
+    def swap(value):
+        nonlocal count
+        if isinstance(value, str):
+            count += value.count(old)
+            return value.replace(old, new)
+        if isinstance(value, list):
+            return [swap(v) for v in value]
+        return {k: swap(v) for k, v in value.items()} if isinstance(value, dict) else value
+
+    texts = ("retail", "institutional", "watch", "daily")
+    event.details_json = event.details_json | {k: swap(event.details_json[k]) for k in texts}
+    event.title_th = swap(event.title_th)
+    for _, link in current_links(db, event):
+        link.mechanism_th, link.counter_reason_th, link.disproved_by_th = swap([link.mechanism_th, link.counter_reason_th, link.disproved_by_th])
+    db.flush()
+    added = [p for p in check(db, event, day) if p not in before]
+    if not count or added:
+        db.rollback()
+        raise LookupError("; ".join(added) or "ไม่พบข้อความเดิม")
+    record(db, "editor", "wording_amended", slug=slug, old=old, new=new, why=why)
+    db.commit()
+    return count

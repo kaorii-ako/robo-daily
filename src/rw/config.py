@@ -40,6 +40,6 @@ def today():
 
 
 def data_dir():
-    path = Path(os.environ.get("RW_DATA_DIR") or ROOT / settings()["data_dir"])
+    path = Path(os.environ.get("RW_DATA_DIR") or ROOT / settings()["data_dir"]).resolve()
     path.mkdir(parents=True, exist_ok=True)
     return path

@@ -1,0 +1,84 @@
+routine: "ภาวะตลาด|BIG LOT|TOPICSTODAY|World (Today|Markets)|HILITE|ZoomIn|กลยุทธ์การลงทุน|Cramer|[Oo]p-ed|[Hh]ow to trade|หุ้น(เช้า|บ่าย)|shares (seen|open|end|close|flat|dip|rise|fall|gain)|stocks? (edge|open|end|close|rise|fall|rally)|Bitcoin|[Rr]upee|PSX|[Pp]alm"
+persistence_months: {under_1: 0, 1_to_3: 2, over_3: 6}
+topics:
+  chip_export:
+    name_th: กฎคุมส่งออกชิปของสหรัฐฯ
+    about: the US bill that tightens export controls on chips and chipmaking tools to China
+    same_event: us-chip-export-bill
+    words: "AI export control|(chips?|chipmak|ชิป).*(export|curb|control|bill|ส่งออก|กฎหมาย|กม\\.)|(export|ส่งออก).*(chip|ชิป)"
+  oil_supply:
+    name_th: ความเสี่ยงต่ออุปทานน้ำมันในตะวันออกกลาง
+    about: attacks or threats that could cut oil supply from the Middle East, such as attacks on tankers or oil sites
+    event_type: supply
+    effect: {exposure: 1, scope: 1}
+    groups: [asset_oil, asset_bonds, asset_gold]
+    prices: {px.brent: "px.BZ=F", mv.brent: "mv.BZ=F"}
+    words: "(oil|crude|tanker|Brent|น้ำมัน).*(Iran|Houthi|Hormuz|surge|jump|spike|attack|อิหร่าน|ฮูตี|ฮอร์มุซ|พุ่ง|โจมตี)|(Iran|Houthi|Hormuz|อิหร่าน|ฮูตี|ฮอร์มุซ).*(oil|crude|tanker|energy|น้ำมัน)"
+    maybe: "Iran|Houthi|Hormuz|อิหร่าน|ฮูตี|ฮอร์มุซ|\\boil\\b"
+    fields:
+      attack: {must: true, ask: "what was attacked or threatened, by whom and where"}
+      supply_risk: {mechanism: true, ask: "why this could reduce oil supply or keep oil prices high"}
+      inflation_link: {mechanism: true, ask: "what the article says about higher oil prices, inflation or interest rates"}
+      easing: {contrary: true, ask: "anything that lowers the risk, such as talks, statements that no attack is planned, or enough supply"}
+  thai_rate:
+    name_th: ผลประชุมดอกเบี้ยของธนาคารแห่งประเทศไทย
+    about: the interest rate decision of the Bank of Thailand
+    event_type: central_bank
+    effect: {exposure: 1, scope: 1}
+    groups: [asset_thai_bonds]
+    words: "กนง|Bank of Thailand|\\bBOT\\b.*(rate|policy|decision)|(Thai|Thailand).*(policy|key|benchmark|interest) rate"
+    fields:
+      policy_rate: {must: true, unit: pct, from: decision, label: อัตราดอกเบี้ยนโยบายของไทยหลังการประชุม, ask: "the policy rate after this meeting, in percent"}
+      decision: {must: true, ask: "what the committee decided and how it voted"}
+      reason: {mechanism: true, ask: "why the committee decided this and what it says about the coming rate path"}
+      inflation_view: {mechanism: true, ask: "what the central bank expects for inflation"}
+      growth_view: {ask: "what the central bank expects for economic growth"}
+      other_view: {contrary: true, ask: "any reason given why rates could change later, or a view that differs"}
+  us_rate:
+    name_th: ผลประชุมดอกเบี้ยของธนาคารกลางสหรัฐฯ
+    about: a new interest rate decision of the US Federal Reserve
+    event_type: central_bank
+    effect: {exposure: 1, scope: 1}
+    groups: [asset_bonds, asset_gold, asset_global_equity]
+    words: "FOMC|(\\bFed\\b|Federal Reserve).*(raises|hikes|cuts|holds|keeps).*rate|(เฟด|FOMC).*(มีมติ|คงดอกเบี้ย|ขึ้นดอกเบี้ย|ลดดอกเบี้ย)"
+    fields:
+      policy_rate: {must: true, unit: pct, from: decision, label: ขอบบนของดอกเบี้ยนโยบายสหรัฐฯ หลังการประชุม, ask: "the upper end of the target range after this meeting, in percent"}
+      decision: {must: true, ask: "what the committee decided and how it voted"}
+      reason: {mechanism: true, ask: "why the committee decided this and what it says about the coming rate path"}
+      other_view: {contrary: true, ask: "any reason given why rates could go the other way"}
+  us_inflation:
+    name_th: เงินเฟ้อสหรัฐฯ
+    about: a new release of US consumer inflation, PCE or CPI, that has already been published
+    event_type: economic_data
+    effect: {exposure: 0.5, scope: 1}
+    groups: [asset_bonds, asset_gold, asset_global_equity]
+    words: "(US|U\\.S\\.|สหรัฐ).*(inflation|PCE|CPI|เงินเฟ้อ).*(rose|fell|slows|rises|climbs|เพิ่มขึ้น|ลดลง|ชะลอ)|(PCE|CPI).*(rose|fell|rises|slows|เพิ่มขึ้น|ลดลง)"
+    fields:
+      headline_rate: {must: true, unit: pct, label: เงินเฟ้อสหรัฐฯ เทียบกับปีก่อน, ask: "the new headline inflation rate from a year earlier, in percent"}
+      surprise: {ask: "how the figure compares with what economists expected"}
+      reason: {mechanism: true, ask: "what the figure means for interest rates or bond yields"}
+      other_view: {contrary: true, ask: "any reason given why inflation could move the other way"}
+  tariffs:
+    name_th: ภาษีนำเข้าของสหรัฐฯ
+    about: a new US tariff decision that affects many companies or a whole country
+    event_type: trade_policy
+    effect: {exposure: 0.5, scope: 0.5}
+    groups: [asset_global_equity, theme_copper_miners]
+    words: "tariffs?\\b.*(imposes|raises|new|cuts|sweeping)|(imposes|raises|cuts|new).*tariff|ภาษีนำเข้า"
+    fields:
+      decision: {must: true, ask: "what tariff was decided, on what and from when"}
+      effect: {mechanism: true, ask: "how companies or prices could be affected"}
+      other_view: {contrary: true, ask: "any reason given why the effect could be small"}
+  credit_rating:
+    name_th: การลดอันดับเครดิต
+    about: a credit rating agency cutting the rating of this company
+    each_company: true
+    event_type: credit
+    effect: {exposure: 0.5, scope: 0}
+    groups: [theme_semiconductors, theme_ai]
+    words: "(S&P|Moody|Fitch|เรทติ้ง|อันดับเครดิต).*(downgrade|cuts?|lower|หั่น|ลด)|(หั่น|ลด)อันดับเครดิต|downgrades?.*credit rating"
+    fields:
+      decision: {must: true, ask: "which agency cut the rating, from what to what, and the outlook"}
+      reason: {mechanism: true, ask: "why the agency cut the rating"}
+      effect: {mechanism: true, ask: "what the cut could mean for the company's borrowing cost, customers or business"}
+      other_view: {contrary: true, ask: "strengths the agency or the company points to, or a different view"}
