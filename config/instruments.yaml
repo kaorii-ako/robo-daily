@@ -48,6 +48,7 @@ groups:
     items: {"THB=X": บาทต่อดอลลาร์สหรัฐ, "JPY=X": เยนต่อดอลลาร์สหรัฐ, "DX-Y.NYB": ดัชนีดอลลาร์}
   crypto: {market: ALWAYS, unit: usd, items: {"BTC-USD": Bitcoin}}
 fred:
+  SP500: {key: "px.^GSPC", label: S&P 500, unit: index}
   DFEDTARU: {label: กรอบบนดอกเบี้ยนโยบายเฟด, unit: pct}
   DFEDTARL: {label: กรอบล่างดอกเบี้ยนโยบายเฟด, unit: pct}
   T10YIE: {label: เงินเฟ้อคาดการณ์ 10 ปีของสหรัฐฯ, unit: pct}

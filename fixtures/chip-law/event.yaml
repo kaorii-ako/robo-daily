@@ -53,8 +53,8 @@ facts:
   sign_days: {label: เวลาที่ประธานาธิบดีมีหลังได้รับร่าง ไม่นับวันอาทิตย์, value: 10, unit: days, period: 2026-12-23, source: constitution, quote: within ten Days (Sundays excepted) after it shall have been presented to him}
   pocket_rule: {label: หากสภาปิดสมัยจนส่งร่างคืนไม่ได้ ร่างจะไม่เป็นกฎหมาย, value: ร่างไม่เป็นกฎหมายหากสภาปิดสมัยจนส่งคืนไม่ได้, type: text, period: 2026-12-23, source: constitution, quote: "unless the Congress by their Adjournment prevent its Return, in which Case it shall not be a Law."}
   term_end: {label: วันสิ้นสุดวาระของสภาคองเกรสชุดนี้, value: 2027-01-03, type: date, period: 2027-01-03, source: amendments, quote: the terms of Senators and Representatives at noon on the 3d day of January, reading: สภาชุดที่ 119 เริ่มวาระ 3 ม.ค. 2568 จึงหมดวาระ 3 ม.ค. 2570}
-  next_senate: {label: การประชุมวุฒิสภาครั้งถัดไป เวลาไทย, value: 2026-12-24 19:00, type: date, period: 2026-12-24, source: digest, quote: "adjourned at 10:01:17 a.m. until 7 a.m. on Thursday, December 24, 2026."}
-  next_house: {label: การประชุมสภาผู้แทนราษฎรครั้งถัดไป เวลาไทย, value: 2026-12-24 23:00, type: date, period: 2026-12-24, source: house_floor, quote: "The next meeting is scheduled for 11:00 a.m. on December 24, 2026."}
+  next_senate: {label: การประชุมวุฒิสภาสหรัฐฯ ครั้งถัดไป เวลาไทย, value: 2026-12-24 19:00, type: date, period: 2026-12-24, source: digest, quote: "adjourned at 10:01:17 a.m. until 7 a.m. on Thursday, December 24, 2026."}
+  next_house: {label: การประชุมสภาผู้แทนราษฎรสหรัฐฯ ครั้งถัดไป เวลาไทย, value: 2026-12-24 23:00, type: date, period: 2026-12-24, source: house_floor, quote: "The next meeting is scheduled for 11:00 a.m. on December 24, 2026."}
   work_period: {label: สภาผู้แทนราษฎรประกาศช่วงทำงานในพื้นที่จนจบวาระ ไม่ใช่การปิดสมัย, value: ช่วงทำงานในพื้นที่จนจบวาระ, type: text, period: 2026-12-21, source: house_floor, quote: through the remainder of the 119th Congress}
   pocket_dispute: {label: ยังมีข้อโต้แย้งว่าการประชุมสั้นแบบ pro forma ป้องกัน pocket veto ได้หรือไม่, value: ยังมีข้อโต้แย้งว่าการประชุมสั้นแบบ pro forma ป้องกัน pocket veto (ร่างตกไปโดยไม่ลงนาม) ได้หรือไม่, type: text, period: 2026-12-23, source: fnnews, also: [techtimes]}
   pocket_history: {label: ประธานาธิบดีและสภาคองเกรสเห็นไม่ตรงกันว่ากรณีใดเป็น pocket veto, value: ประธานาธิบดีและสภาคองเกรสช่วงหลังเห็นไม่ตรงกันว่ากรณีใดนับเป็น pocket veto, type: text, period: 2019-07-18, source: crs}
@@ -129,6 +129,13 @@ institutional:
   - "หากกฎหมายมีผลบังคับใช้ ข้อกำหนดใบอนุญาตชิปจะเริ่มในวันเดียวกัน ส่วนกฎคุมเครื่องจักรผลิตชิปต้องออกภายใน {{day_tool}} และขยายได้ครั้งเดียวไม่เกิน {{day_waiver}} โดยยกเว้นโรงงานเดิมในจีนที่เป็นของบริษัทต่างชาติ"
   - "{{rule_duv}} ซึ่งเป็นสินค้าที่ ASML ขาย แต่ ASML เป็นบริษัทเนเธอร์แลนด์ สหรัฐฯ จึงต้องเจรจาก่อน และ{{rule_ally}}"
   - "ข้อมูลยอดขายจากจีนครอบคลุม {{cover.theme_semiconductors}} ของน้ำหนักกลุ่มชิป จึงยังไม่ถือว่าวัดผลกระทบของทั้งกลุ่มได้ แต่ครอบคลุม {{cover.theme_chip_equipment}} ของกลุ่มเครื่องจักรผลิตชิปเมื่อนับ ASML ซึ่งผ่านเกณฑ์"
+daily:
+  headline: สภาคองเกรสสหรัฐฯ ผ่านร่างคุมส่งออกชิปแล้ว แต่ยังไม่เป็นกฎหมาย
+  line: ร่างคุมส่งออกชิปผ่านสภาคองเกรสแล้ว ขั้นต่อไปคือประธานาธิบดี และยังไม่ทราบว่าจะเป็นกฎหมายหรือไม่
+  what: "สภาผู้แทนราษฎรสหรัฐฯ ผ่านร่างด้วยคะแนน {{votes_yes}} ต่อ {{votes_no}} เมื่อ {{house_time}} ตามเวลาไทย หลังวุฒิสภาผ่านเมื่อ {{passed_senate}} ร่างนี้คุมการส่งชิปขั้นสูงและเครื่องจักรผลิตชิปไปจีน ตอนนี้ยังไม่มีบันทึกทางการว่าประธานาธิบดีได้รับร่าง"
+  why: "จีนเป็นตลาดใหญ่ของผู้ผลิตเครื่องจักรผลิตชิป บริษัทที่เรามีข้อมูลมียอดขายจากจีนเฉลี่ย {{china.theme_chip_equipment}} ของยอดขายรวม บริษัทเหล่านี้คิดเป็น {{avg.theme_chip_equipment}} ของน้ำหนักกลุ่มนี้ในกองทุน SMH"
+  proof: [not_presented, not_on_list, rule_chip, rule_tool]
+  watch: [next_senate, next_house, truce_end]
 tracker:
   - "นับจากวันที่ได้รับร่าง ประธานาธิบดีมีเวลา {{sign_days}} โดยไม่นับวันอาทิตย์"
   - "ถ้าครบกำหนดโดยไม่ลงนามและสภายังส่งร่างคืนได้ ร่างจะเป็นกฎหมาย แต่ถ้าสภาปิดสมัยจนส่งคืนไม่ได้ ร่างจะตกไป"

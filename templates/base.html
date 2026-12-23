@@ -7,11 +7,11 @@
 <link rel="stylesheet" href="/static/theme.css">
 <link rel="stylesheet" href="/static/pages.css">
 </head>
-<body>
+<body class="{% block kind %}{% endblock %}">
 <header class="top"><div>
   <a class="brand" href="/">Robowealth</a>
   <div class="tools">{% block switch %}{% endblock %}{% if user() %}<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ user().csrf }}"><button class="quiet" type="submit">ออก</button></form>{% endif %}</div>
-</div></header>
+</div>{% if user() %}<nav class="places" aria-label="หน้าหลัก"><a href="/">สรุปวันนี้</a><a href="/groups">กลุ่ม</a>{% if user().role != "viewer" %}<a href="/experts">มุมมองผู้เชี่ยวชาญ</a><a href="/import">นำเข้าบรีฟ</a>{% endif %}</nav>{% endif %}</header>
 <main>
 {% if draft %}
 <div class="notice" role="note"><strong>ฉบับร่าง ยังไม่ได้รับอนุมัติ</strong> หน้านี้ใช้ตรวจภายในเท่านั้น
@@ -23,7 +23,7 @@
 </main>
 <footer>
   <p><strong>{{ labels.disclaimer }}</strong></p>
-  <p>{{ labels.ai }}<br>{{ labels.demo }}{% if as_of %}<br>รวบรวมข้อมูลเมื่อ {{ as_of }}{% endif %}</p>
+  <p>{{ labels.ai }}<br> {{ labels.demo }}{% if as_of %}<br>รวบรวมข้อมูลเมื่อ {{ as_of }}{% endif %}</p>
 </footer>
 </body>
 </html>

@@ -1,0 +1,11 @@
+{% import "_parts.html" as parts %}
+<article class="event">
+<div class="lead"><h1>{{ name }}</h1><div class="chips">{% for l in now %}<span class="level {{ l.tone }}">{{ l.level }}, {{ l.span }}</span>{% else %}<span class="chip">ยังไม่มีคำเตือน</span>{% endfor %}</div></div>
+{% if not horizons %}<section class="card"><p>ยังไม่มีเหตุการณ์ที่ผ่านการตรวจและกระทบกลุ่มนี้</p></section>{% endif %}
+{% for title, links in horizons %}<section class="card"><h2>{{ title }}</h2>{% for x in links %}<p class="meta">จากเหตุการณ์: <a href="/events/{{ x.slug }}">{{ x.event }}</a></p>{{ parts.effect(x, false, x.pending) }}{% endfor %}</section>{% endfor %}
+{% if changes %}<section class="card"><h2>การเปลี่ยนแปลงที่ผ่านมา</h2><ul class="claims">{% for c in changes %}<li><p><strong>{{ c.level }}</strong> {{ c.span }} ตั้งแต่ {{ c.since }}</p><p class="meta">{{ c.state }}{% if c.reason %} เพราะ{{ c.reason }}{% endif %}</p></li>{% endfor %}</ul></section>{% endif %}
+{% if events %}<section class="card"><h2>เหตุการณ์ที่ยังติดตาม</h2><ul>{% for e in events %}<li><a href="/events/{{ e.slug }}">{{ e.title }}</a> ({{ e.status }})</li>{% endfor %}</ul></section>{% endif %}
+{% if experts %}<section class="card"><h2>มุมมองผู้เชี่ยวชาญ</h2>{{ parts.views(experts) }}</section>{% endif %}
+{% if funds %}<section class="card"><h2>ดูกองทุนในกลุ่มนี้</h2><p><a href="{{ funds.url }}" target="_blank" rel="noopener noreferrer">รายชื่อกองทุนของ Robowealth</a> ตรวจลิงก์เมื่อ {{ funds.checked }}</p></section>{% endif %}
+</article>
+{% if citations %}{{ parts.sources(citations, true) }}{% endif %}

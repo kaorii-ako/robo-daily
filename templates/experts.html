@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts %}
+{% block content %}
+<div class="lead"><h1>มุมมองผู้เชี่ยวชาญ</h1><p>หน้านี้ใช้ภายในทีมงาน ทุกมุมมองเริ่มต้นเป็นเฉพาะทีมงาน และผู้อ่านทั่วไปจะเห็นเมื่อผู้ตรวจเปิดให้เท่านั้น</p></div>
+{% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+{% for v in views %}<section class="card">{{ parts.view(v) }}
+<form method="post" action="/experts/{{ v.id }}/{{ "withdraw" if v.cleared else "clear" }}"><input type="hidden" name="csrf" value="{{ user().csrf }}">
+{% if v.cleared %}<p class="meta">{{ v.cleared_by }} เปิดให้ผู้อ่านทั่วไปแล้ว</p><button type="submit">ถอนกลับเป็นเฉพาะทีมงาน</button>{% elif v.press %}<p class="meta">เฉพาะทีมงาน เปิดให้ผู้อ่านทั่วไปไม่ได้ เพราะยังไม่ได้อ่านรายงานต้นฉบับ</p>{% else %}<p class="meta">เฉพาะทีมงาน โปรดตรวจว่าเงื่อนไขของบริษัทนี้ให้แสดงกับนักลงทุนทั่วไปในไทยได้</p><button type="submit">เปิดให้ผู้อ่านทั่วไปเห็นในชื่อ {{ user().name }}</button>{% endif %}</form></section>{% endfor %}
+<form class="card" method="post" action="/experts"><h2>เพิ่มมุมมอง</h2><p>สรุปด้วยคำของเราเอง ห้ามคัดลอกข้อความยาว ใส่คำแนะนำซื้อขาย หรือราคาเป้าหมายรายหุ้น</p><input type="hidden" name="csrf" value="{{ user().csrf }}">
+<label for="unit">บริษัทและหน่วยงาน</label><select id="unit" name="who" required>{% for firm, unit in units %}<option value="{{ firm }}|{{ unit }}">{{ firm }}: {{ unit }}</option>{% endfor %}</select>
+<label for="author">ชื่อผู้พูดหรือผู้เขียน</label><input id="author" name="author" maxlength="80">
+<label for="node">กลุ่ม</label><select id="node" name="node" required>{% for id, name in nodes %}<option value="{{ id }}">{{ name }}</option>{% endfor %}</select>
+<label for="stance">ทิศทาง</label><select id="stance" name="stance" required>{% for id, name in stances.items() %}<option value="{{ id }}">{{ name }}</option>{% endfor %}</select>
+<label for="horizon">ช่วงเวลา</label><select id="horizon" name="horizon" required>{% for id, name in spans.items() %}<option value="{{ id }}">{{ name }}</option>{% endfor %}</select>
+<label for="published_at">วันที่เผยแพร่</label><input id="published_at" name="published_at" type="date" required>
+<label for="title">ชื่อเรื่อง</label><input id="title" name="title" maxlength="200" required>
+<label for="source_name">เว็บไซต์ที่อ่าน</label><input id="source_name" name="source_name" maxlength="80" required>
+<label for="source_url">ลิงก์</label><input id="source_url" name="source_url" type="url" maxlength="500" required>
+<label for="summary_th">สรุปของเรา</label><textarea id="summary_th" name="summary_th" rows="4" maxlength="300" required></textarea>
+<label class="tick"><input type="checkbox" name="still_current" value="yes"> บริษัทยังระบุว่าเป็นมุมมองปัจจุบัน</label><button type="submit">บันทึกเป็นเฉพาะทีมงาน</button></form>
+{% endblock %}

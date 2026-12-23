@@ -28,6 +28,9 @@ CERTAIN = ("แน่นอน", "จะร่วง", "ต้องลดลง
 AS_LAW = ("มีผลบังคับใช้แล้ว", "ลงนามแล้ว", "กฎหมายใหม่", "กฎหมายฉบับใหม่", "เป็นกฎหมายแล้ว", "ประกาศใช้แล้ว", "บังคับใช้กฎหมายแล้ว")
 
 
+DAILY = ("headline", "line", "what", "why")
+
+
 class Rejected(LookupError):
     def __init__(self, problems):
         super().__init__("; ".join(problems))
@@ -308,7 +311,8 @@ def save(db, content, files, rows, day):
     event.details_json = {
         "retail": [put(t) for t in content["retail"]], "institutional": [put(t) for t in content["institutional"]], "watch": [put(t) for t in content["watch"]],
         "tracker": [put(t) for t in content["tracker"]], "companies": [{"name": c["name"], "basis": c["basis"], "facts": [facts[k].id for k in c["facts"]]} for c in content["companies"]],
-        "price_note": [put(content["price_note"])], "prices": [facts[k].id for k in content["prices"]], "lead": [facts[k].id for k in content["lead"]], "blocked": blocked, "law_on": str(content["law_on"]) if content.get("law_on") else None,
+        "price_note": [put(content["price_note"])], "prices": [facts[k].id for k in content["prices"]],
+        "daily": {k: put(content["daily"][k]) for k in DAILY} | {k: [facts[f].id for f in content["daily"][k]] for k in ("proof", "watch")}, "lead": [facts[k].id for k in content["lead"]], "blocked": blocked, "law_on": str(content["law_on"]) if content.get("law_on") else None,
         "exposures": {name: {**{k: v for k, v in e.items() if k != "share"}, "facts": [facts[k].id for k in (f"cover.{name}", f"avg.{name}", f"china.{name}") if k in facts], "fund": group(name)["holdings"]["fund"]} for name, e in exposures.items()},
     }
     db.add(event)
@@ -361,21 +365,30 @@ def open_warnings(db, event):
     return db.scalars(select(Warning).where(Warning.event_id == event.id, Warning.state == "open")).all()
 
 
+def unsigned(event):
+    return event.outcome not in LAW and event.outcome != "not_applicable"
+
+
+def text_problems(where, text, facts, bill=False):
+    found = [f"E101: {where} อ้างข้อเท็จจริงที่ไม่มีอยู่ {n}" for n in checks.refs_in(text) if n not in facts]
+    found += [f"E101: {where} มีตัวเลขที่ไม่มีแหล่งอ้างอิง “{n}”" for n in checks.stray_numbers(text)]
+    found += [f"E101: {where} {issue}" for issue in checks.wrong_names(text, facts) + checks.wrong_direction(text, facts)]
+    found += [f"E301: {where} มีถ้อยคำชี้นำ “{p}”" for p in checks.advice(text)]
+    found += [f"E302: {where} พูดถึงอนาคตเหมือนแน่นอน “{p}”" for p in CERTAIN if p in text]
+    return found + [f"E103: {where} เรียกร่างกฎหมายว่าเป็นกฎหมาย “{p}”" for p in AS_LAW if bill and p in text]
+
+
 def check(db, event, day):
     facts, links, found = event_facts(db, event), current_links(db, event), []
     details, warnings = event.details_json, open_warnings(db, event)
     evidence = {}
     for item in db.scalars(select(LinkEvidence).where(LinkEvidence.link_id.in_([link.id for _, link in links]))):
         evidence.setdefault(item.link_id, []).append(item)
-    texts = [("หัวข้อ", event.title_th), *(("เนื้อหา", t) for k in ("retail", "institutional", "watch", "tracker", "price_note") for t in details[k]), ("มุมมอง", event.view_th)]
+    texts = [("หัวข้อ", event.title_th), *(("เนื้อหา", t) for k in ("retail", "institutional", "watch", "tracker", "price_note") for t in details[k]), *(("สรุปรายวัน", details["daily"][k]) for k in DAILY), ("มุมมอง", event.view_th)]
     texts += [("ส่วนของกฎหมาย", t) for p in db.scalars(select(EventPart).where(EventPart.event_id == event.id)) for t in (p.name_th, p.start_th)]
     texts += [(link.to_node, t) for _, link in links for t in (link.mechanism_th, link.counter_reason_th, link.disproved_by_th)]
     for where, text in texts:
-        found += [f"E101: {where} อ้างข้อเท็จจริงที่ไม่มีอยู่ {n}" for n in checks.refs_in(text) if n not in facts]
-        found += [f"E101: {where} มีตัวเลขที่ไม่มีแหล่งอ้างอิง “{n}”" for n in checks.stray_numbers(text)]
-        found += [f"E301: {where} มีถ้อยคำชี้นำ “{p}”" for p in checks.advice(text)]
-        found += [f"E302: {where} พูดถึงอนาคตเหมือนแน่นอน “{p}”" for p in CERTAIN if p in text]
-        found += [f"E103: {where} เรียกร่างกฎหมายว่าเป็นกฎหมาย “{p}”" for p in AS_LAW if event.outcome not in LAW and event.outcome != "not_applicable" and p in text]
+        found += text_problems(where, text, facts, unsigned(event))
     found += [f"E101: {facts[n].key} ไม่มีแหล่งอ้างอิง" for n in sorted(unsourced(db, facts.values()))]
     found += [f"E102: ข้อเท็จจริงหลัก {facts[n].key} ยังไม่ยืนยัน" for n in details["lead"] if n in facts and facts[n].status != "confirmed"]
     chains = {}

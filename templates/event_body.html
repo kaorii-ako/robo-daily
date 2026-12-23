@@ -6,18 +6,7 @@
 <section class="card summary"><h2>เกิดอะไรขึ้น</h2>{% for line in summary %}<p>{{ line }}</p>{% endfor %}</section>
 {% for name, links in horizons %}
 <section class="card"><h2>{{ name }}</h2>
-{% for x in links %}<div class="effect">
-<ol class="chain"><li>{{ x.origin }}</li><li><strong>{{ x.group }}</strong></li></ol>
-<div class="chips">{% if x.level %}<span class="level {{ x.warning }}">{{ x.level }}</span>{% endif %}<span class="chip">{{ x.direction_th }}</span><span class="chip">ความมั่นใจ{{ x.confidence }}</span></div>
-<p>{{ x.mechanism }}</p>
-<p><strong>เหตุผลแย้ง:</strong> {{ x.counter }}</p>
-<p><strong>{% if x.direction == "unclear" %}สิ่งที่จะทำให้ชัดขึ้น{% else %}สิ่งที่จะหักล้างมุมมองนี้{% endif %}:</strong> {{ x.end }}</p>
-{% if x.review_by %}<p class="meta">{% if law and law.pending %}คำเตือนจบทันทีหากร่างไม่ผ่านเป็นกฎหมาย {% endif %}ทบทวนครั้งถัดไปไม่เกิน {{ x.review_by }}</p>{% endif %}
-<details{% if audience == "institutional" %} open{% endif %}><summary>หลักฐาน {{ x.evidence|length }} รายการ</summary>
-<ul class="claims">{% for e in x.evidence %}<li><p><span class="chip">{{ e.role }}</span> {{ e.label }}{% if e.value %} <span class="num">{{ e.value }}</span>{% endif %}{{ e.mark }}</p>
-{% if audience == "institutional" %}<p class="meta">{{ e.period }}{% if e.quote %} ต้นฉบับ: <q lang="en">{{ e.quote }}</q>{% endif %}</p>{% endif %}</li>{% endfor %}</ul>
-{% if audience == "institutional" %}<p class="meta">{{ x.kind }} คะแนนหลักฐาน {{ x.score }}: {% for label, value in x.points if value %}{{ label }} {{ "%+d"|format(value) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if x.capped %} จำกัดไว้ที่ระดับปานกลางจนกว่าร่างจะเป็นกฎหมาย{% endif %}</p>{% endif %}
-</details></div>{% endfor %}
+{% for x in links %}{{ parts.effect(x, audience == "institutional", law and law.pending) }}{% endfor %}
 </section>{% endfor %}
 {% if law %}
 <section class="card"><h2>ร่างนี้จะเป็นกฎหมายหรือไม่</h2>

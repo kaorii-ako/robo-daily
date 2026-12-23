@@ -8,9 +8,19 @@ from rw.write.common import KINDS
 MOMENTS = {"open": "ช่วงเปิดตลาด", "intraday": "ระหว่างวัน", "midday": "ช่วงกลางวัน", "afternoon": "รายงานช่วงบ่าย", "close": "ราคาปิด"}
 
 
+def ranges(numbers):
+    runs = []
+    for n in sorted(numbers):
+        if runs and n == runs[-1][1] + 1:
+            runs[-1][1] = n
+        else:
+            runs.append([n, n])
+    return ", ".join(str(a) if a == b else f"{a}–{b}" for a, b in runs)
+
+
 class Citations:
-    def __init__(self, facts):
-        self.facts, self.order = facts, []
+    def __init__(self, facts, inputs=None):
+        self.facts, self.inputs, self.order = facts, inputs, []
 
     def mark(self, ref):
         if ref not in self.facts:
@@ -45,16 +55,17 @@ class Citations:
 
     def roots(self, fact):
         found = {}
-        for ref in fact.inputs or []:
+        for ref in (fact.inputs or []) if self.inputs is None else self.inputs.get(fact.id, []):
             source = self.facts.get(ref)
             if source:
                 found |= {ref: source} if source.source_url else self.roots(source)
         return found
 
     def listing(self):
-        for ref in self.order:
+        for number, ref in enumerate(self.order, 1):
             fact = self.facts[ref]
             yield {
+                "n": number,
                 "label": fact.label, "kind": KINDS[fact.kind], "period": thai_period(fact.period), "name": fact.source_name,
                 "url": fact.source_url if re.match(r"https?://", fact.source_url or "") else None,
                 "published": thai_date(fact.published_at.date()) if fact.published_at else None, "moment": MOMENTS.get(fact.moment, ""),

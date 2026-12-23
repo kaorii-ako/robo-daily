@@ -1,0 +1,26 @@
+{% import "_parts.html" as parts %}
+<article class="daily">
+<div class="lead"><p class="meta">สรุปข่าวเช้านี้ {{ day }} รวบรวมข้อมูลเมื่อ {{ as_of }}</p><h1>{{ headline }}</h1></div>
+<section class="card summary"><h2>สรุปใน 3 บรรทัด</h2><ol>{% for text, date in lines %}<li>{{ text }}{% if date %} <span class="when">({{ date }})</span>{% endif %}</li>{% endfor %}</ol></section>
+{% if market %}<section class="card"><h2>ตลาดเมื่อคืน</h2>
+<table class="market"><thead><tr><th scope="col">รายการ</th><th scope="col">ปิด</th><th scope="col">เปลี่ยนแปลง</th><th scope="col">วันที่</th></tr></thead>
+<tbody>{% for r in market %}<tr><th scope="row">{{ r.name }}{% if r.note %} <span class="note">{{ r.note }}</span>{% endif %}</th><td>{{ r.close }}</td><td>{{ r.change }}</td><td>{{ r.date.rsplit(" ", 1)[0] }}</td></tr>{% endfor %}</tbody></table>
+<p class="meta">{% if dates %}ตัวเลขมาจากคนละวัน เพราะแต่ละตลาดปิดไม่พร้อมกัน ให้ดูวันที่ในแต่ละแถว{% else %}ทุกแถวเป็นข้อมูลของวันที่ {{ market[0].date }}{% endif %}</p></section>{% endif %}
+{% if stories %}<section class="card"><h2>ข่าวสำคัญ</h2>
+{% for s in stories %}<div class="effect"><h3>{% if stories|length > 1 %}{{ loop.index }}. {% endif %}{{ s.title }}</h3>
+<div class="chips">{% for c in s.chips %}<span class="level {{ c.tone }}">{{ c.level }}: {{ c.group }} {{ c.span }} มั่นใจ{{ c.confidence }}</span>{% else %}<span class="chip">ยังไม่มีคำเตือน</span>{% endfor %}</div>
+<p><strong>เกิดอะไรขึ้น:</strong> {{ s.what }}</p>
+<p><strong>เพราะอะไรจึงสำคัญ:</strong> {{ s.why }}</p>
+<p><strong>อาจกระทบ:</strong> กลุ่ม{{ s.groups|join(" กลุ่ม") }} และกองทุนที่ถือหุ้นกลุ่มเหล่านี้</p>
+{% if s.warning %}<div class="alert"><p><strong>{{ s.warning.level }} {{ s.warning.group }} ช่วง {{ s.warning.span }}:</strong> {{ s.warning.mechanism }}</p>
+<p><strong>เหตุผลแย้ง:</strong> {{ s.warning.counter }}</p>
+<p><strong>สิ่งที่จะหักล้างมุมมองนี้:</strong> {{ s.warning.end }}</p></div>{% endif %}
+<p><a class="full" href="/events/{{ s.slug }}">อ่านฉบับเต็ม{% if s.more > 0 %} พร้อมเงื่อนไขของคำเตือนอื่นอีก {{ s.more }} ข้อ{% endif %}</a></p></div>{% endfor %}</section>{% endif %}
+{% if moves %}<section class="card"><h2>กลุ่มที่ขึ้นและลง</h2>
+{% for name, rows in (("ขึ้น", moves.up), ("ลง", moves.down)) if rows %}<h3>{{ name }}{% if not moves.up or not moves.down %} (ไม่มีกลุ่มใด{{ "ขึ้น" if name == "ลง" else "ลง" }}ใน {{ moves.total }} กลุ่มที่เราติดตาม){% endif %}</h3><ul class="moves">{% for m in rows %}<li>{{ m.name }} {{ m.move }}{% if not moves.day %} ({{ m.date }}){% endif %}{% if m.stocks %}<br><span class="small">หุ้นที่มีผลมากที่สุดเท่าที่เรามีราคา: {% for s in m.stocks %}{{ s.name }} {{ s.move }}{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}</li>{% endfor %}</ul>{% endfor %}
+<p class="meta">วัดจาก ETF ตัวแทนในสกุลดอลลาร์{% if moves.day %} ราคาปิดวันที่ {{ moves.day }}{% endif %}</p></section>{% endif %}
+{% if experts %}<section class="card"><h2>มุมมองผู้เชี่ยวชาญ</h2>{{ parts.views(experts) }}</section>{% endif %}
+{% if watch %}<section class="card"><h2>สิ่งที่ต้องติดตาม (เวลาไทย)</h2><ul>{% for w in watch %}<li>{{ w.label }}: {{ w.when }}{% if not w.timed %} ยังไม่ระบุเวลา{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+{% if view %}<section class="card"><h2>มุมมองของ Robowealth</h2><p>{{ view.text }}</p><p class="meta">โดย {{ view.by }}</p></section>{% endif %}
+</article>
+{{ parts.sources(citations, true) }}

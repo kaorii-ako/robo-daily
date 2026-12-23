@@ -30,11 +30,12 @@ def fetch(until):
             data = [(d, round((v / by_day[p] - 1) * 100, 2)) for d, v in data[-14:] if (p := f"{int(d[:4]) - 1}{d[4:]}") in by_day]
         else:
             data = [(d, v) for d, v in data if d < until.date().isoformat()]
-            result.points += [{"series": f"fred.{name}", "day": d, "value": v, "volume": None} for d, v in data[-120:]]
+            if "key" not in spec:
+                result.points += [{"series": f"fred.{name}", "day": d, "value": v, "volume": None} for d, v in data[-120:]]
         value, previous = data[-1], data[-2]
         result.observations.append(
             Observation(
-                key=f"fred.{name}",
+                key=spec.get("key", f"fred.{name}"),
                 label=spec["label"],
                 value=str(value[1]),
                 unit=spec["unit"],

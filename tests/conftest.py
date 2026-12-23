@@ -23,7 +23,7 @@ def client(name=None):
 
 
 def hidden(page):
-    return dict(re.findall(r'name="(csrf|content_hash)" value="([^"]+)"', page.text))
+    return dict(re.findall(r'name="(csrf|content_hash|read)" value="([^"]+)"', page.text))
 
 
 @pytest.fixture

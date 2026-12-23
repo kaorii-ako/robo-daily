@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="lead"><h1>กลุ่มที่เราติดตาม</h1></div>
+{% if rows %}<section class="card"><ul class="claims">{% for r in rows %}<li><p><a href="/groups/{{ r.id }}">{{ r.name }}</a> {% for l in r.now %}<span class="level {{ l.tone }}">{{ l.level }}, {{ l.span }}</span> {% endfor %}</p>{% if r.note %}<p class="meta">{{ r.note }}</p>{% endif %}</li>{% endfor %}</ul></section>
+{% else %}<section class="card"><p>ยังไม่มีหน้ากลุ่มที่ผ่านการอนุมัติ</p></section>{% endif %}
+{% endblock %}

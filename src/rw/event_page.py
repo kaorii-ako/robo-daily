@@ -29,6 +29,7 @@ POINTS = {
     "analog": "เหตุการณ์คล้ายกันในอดีต", "credible_contrary": "มีหลักฐานแย้ง", "stale_key_data": "ข้อมูลหลักเก่าเกินกำหนด",
 }
 HIDE_AFTER = 45
+ORDER = [None, "watch", "caution", "elevated"]
 
 
 def digest(parts):
@@ -39,31 +40,41 @@ def thai(text):
     return thai_date(date.fromisoformat(text))
 
 
-def build(db, event, audience, day):
-    facts, details = event_facts(db, event), event.details_json
-    cite = Citations(facts)
-    warnings = {(w.node, w.horizon): w for w in open_warnings(db, event) if date.fromisoformat(w.opened_at) + timedelta(days=HIDE_AFTER) >= day}
+def shown_warnings(db, event, day):
+    return {(w.node, w.horizon): w for w in open_warnings(db, event) if date.fromisoformat(w.opened_at) + timedelta(days=HIDE_AFTER) >= day}
+
+
+def effects(db, event, cite, day, only=None, proof=True):
+    facts, warnings = cite.facts, shown_warnings(db, event, day)
     links = current_links(db, event)
     evidence = {}
     for item in db.scalars(select(LinkEvidence).where(LinkEvidence.link_id.in_([link.id for _, link in links]))):
         evidence.setdefault(item.link_id, []).append(item)
-    lead = {"title": event.title_th, "summary": [cite.text(t) for t in details[audience]]}
-    horizons = {}
     for chain, link in links:
+        if only is not None and (link.to_node, chain.horizon) not in only:
+            continue
         warning = warnings.get((link.to_node, chain.horizon))
         condition = event.condition_th + " " if event.condition_th else ""
         backing = sorted(evidence.get(link.id, []), key=lambda e: (list(ROLE).index(e.role), e.fact_id))
-        horizons.setdefault(chain.horizon, []).append({
-            "group": group(link.to_node)["name_th"], "origin": "ร่างกฎหมาย" if link.from_node == "event" and event.outcome not in LAW else "กฎหมาย" if link.from_node == "event" else group(link.from_node)["name_th"],
+        yield {
+            "node": link.to_node, "horizon": chain.horizon, "group": group(link.to_node)["name_th"], "origin": "ร่างกฎหมาย" if link.from_node == "event" and event.outcome not in LAW else "กฎหมาย" if link.from_node == "event" else group(link.from_node)["name_th"],
             "warning": warning.level if warning else None, "level": LEVEL[warning.level] if warning else None, "direction": link.direction, "direction_th": DIRECTION[link.direction],
             "confidence": CONFIDENCE[link.chain_confidence], "kind": KIND[link.kind], "mechanism": condition + cite.text(link.mechanism_th), "counter": cite.text(link.counter_reason_th),
             "end": cite.text(link.disproved_by_th), "review_by": thai(warning.review_by) if warning else None,
             "evidence": [{"role": ROLE[e.role], "label": facts[e.fact_id].label, "value": display(facts[e.fact_id]) if facts[e.fact_id].value_type == "number" else "", "period": thai_period(facts[e.fact_id].period),
-                          "quote": re.sub(r"<[^>]+>", " ", next(iter(facts[e.fact_id].notes), "")).strip(), "mark": cite.mark(e.fact_id)} for e in backing],
+                          "quote": re.sub(r"<[^>]+>", " ", next(iter(facts[e.fact_id].notes), "")).strip(), "mark": cite.mark(e.fact_id)} for e in backing if proof],
             "points": [(POINTS[k], v) for k, v in link.inputs_json["points"].items()], "score": link.inputs_json["score"], "capped": link.inputs_json["capped_by_law"],
             "reasons": warning.reasons_json if warning else [],
-        })
-    order = [None, "watch", "caution", "elevated"]
+        }
+
+
+def build(db, event, audience, day):
+    facts, details = event_facts(db, event), event.details_json
+    cite = Citations(facts)
+    lead = {"title": event.title_th, "summary": [cite.text(t) for t in details[audience]]}
+    links, horizons = current_links(db, event), {}
+    for effect in effects(db, event, cite, day):
+        horizons.setdefault(effect["horizon"], []).append(effect)
     parts = [{
         "name": cite.text(p.name_th), "start": cite.text(p.start_th, [p.fact_id]), "state": PART[p.legal_status],
         "date": (f"เริ่ม {thai(p.starts_on)}" if p.legal_status == "in_force" else f"ไม่เกิน {thai(p.starts_on)}") if p.starts_on else "",
@@ -72,7 +83,7 @@ def build(db, event, audience, day):
     law = event.event_type == "law"
     return lead | {
         "audience": audience, "status": LEGAL[event.legal_status], "settled": event.outcome in LAW, "failed": FAILED.get(event.outcome),
-        "horizons": [(HORIZON[k], sorted(v, key=lambda x: -order.index(x["warning"]))) for k, v in horizons.items()],
+        "horizons": [(HORIZON[k], sorted(v, key=lambda x: -ORDER.index(x["warning"]))) for k, v in horizons.items()],
         "law": law and {
             "outcomes": [{"name": name, "now": event.outcome == key} for key, name in OUTCOMES], "pending": event.outcome == "pending",
             "received": thai(event.received_on) if event.received_on else None, "tenth": thai(str(tenth_day(date.fromisoformat(event.received_on)))) if event.received_on else None,
@@ -98,12 +109,12 @@ def bangkok(moment):
     return f"{thai_date(local.date())} เวลา {local:%H:%M} น."
 
 
-def approval(db, event, content_hash):
-    row = db.execute(select(Approval, User).join(User, User.id == Approval.user_id).where(Approval.item_type == "event", Approval.item_id == event.id, Approval.content_hash == content_hash).order_by(Approval.id.desc())).first()
+def approval(db, kind, number, content_hash):
+    row = db.execute(select(Approval, User).join(User, User.id == Approval.user_id).where(Approval.item_type == kind, Approval.item_id == number, Approval.content_hash == content_hash).order_by(Approval.id.desc())).first()
     return {"by": row[1].username, "at": bangkok(row[0].approved_at), "label": row[0].label} if row else None
 
 
-def approve(db, event, user, content_hash):
-    db.add(Approval(item_type="event", item_id=event.id, user_id=user["id"], label=settings()["approval_label"], approved_at=stamp(now()), content_hash=content_hash))
-    record(db, user["name"], "event_approved", slug=event.slug, version=event.version, content_hash=content_hash)
+def approve(db, kind, number, user, content_hash, **detail):
+    db.add(Approval(item_type=kind, item_id=number, user_id=user["id"], label=settings()["approval_label"], approved_at=stamp(now()), content_hash=content_hash))
+    record(db, user["name"], f"{kind}_approved", content_hash=content_hash, **detail)
     db.commit()

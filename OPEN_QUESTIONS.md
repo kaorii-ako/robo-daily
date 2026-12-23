@@ -10,11 +10,11 @@
 | Does an internal demo count as commercial use under ElevenLabs' free plan? | Bua clips with credit; the draft voice is the alternative |
 | Who supplies the morning briefing each day, and by when? | A file dropped in a folder or uploaded by the reviewer |
 | Which funds does Robowealth sell, for the fund themes? | Small sample marked as demo |
-| Who in compliance clears each big firm's views for Thai retail readers? | All sources "unknown", team review only, so the retail section and chapter are skipped |
+| Who in compliance clears each big firm's views for Thai retail readers? | Every view starts as team only, so the retail section is hidden. A reviewer can clear one, by name, on `/experts` |
 | Who approves stories, and is a licensed analyst required? | The owner approves tests only, labelled as internal. No company approval exists |
 | Is 60% of the proxy's weight the right coverage for measured exposure? | 60%, for the investment team to review |
 | What minimum effect allows an index warning above `watch`? | None, so every index stays at `watch` |
 | Which benchmarks and proxies does the investment team want? | Proposals in `config/groups.yaml`, marked unapproved |
-| Do CNBC and NBC News count as one owner? They split in January 2026 but may share a controlling owner | Counted as one, which gives fewer points |
-| Do short pro forma sessions stop a pocket veto? | Shown as unclear |
+| Do CNBC and NBC News count as one owner? They split in January 2026 but may share a controlling owner | Counted as one for now, by the owner's decision |
+| Do short pro forma sessions stop a pocket veto? | The page says it is disputed |
 | Which company server can run the 05:00 job? | Runs by hand on the owner's computer |

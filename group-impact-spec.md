@@ -1,8 +1,10 @@
 # Technical spec: group and fund impact engine
 
-Version 1.1, 23 December 2026. For the Robowealth daily analysis prototype.
+Version 1.2, 23 December 2026. For the Robowealth daily analysis prototype.
 
-Version 1.1 adds the owner's corrections of 23 December, the rules for bills (section 7A) and the daily summary page (section 21). Steps 1 and 2 are built and wait for review. Section 21 is a plan only.
+Version 1.1 adds the owner's corrections of 23 December, the rules for bills (section 7A) and the daily summary page (section 21).
+
+Version 1.2 adds the six fixes made after step 2 was approved, and the step 3 pages: the daily summary, group pages and expert views. Step 3 is built and waits for review.
 
 This spec changes the product from stock stories to events and the groups and funds they may affect. Robowealth helps people invest and does not run a trading service. Where this spec conflicts with `robowealth-daily-news-prompt.md` or earlier messages, this spec wins.
 
@@ -77,7 +79,8 @@ groups:
 ### Measured exposure
 
 - `exposure_measured` is true for a group only when company data covers at least 60% of the proxy's weight. The 60% is a starting value for the investment team to review (`impact.min_coverage`).
-- Report the coverage and the weighted China share. Round the share up and write "ไม่เกิน" ("at most"), because reported China sales include foreign-owned factories in China.
+- Report the weighted China share as "average of the companies we have data for, X% of the fund". It is not a maximum for the whole group, because the rest is unknown.
+- Keep two China shares apart: share of total sales, and share of system sales. ASML reports only the second for a single quarter. It counts for coverage, but it never enters the average, and the page says which one it is.
 - A sub-group has its own link and its own exposure. Never use it for the parent group.
 - Label the period of every sales figure, such as a quarter or a full year.
 - No fund tracks chip equipment alone, so its proxy is a weighted basket of the SMH members listed above.
@@ -156,6 +159,14 @@ CREATE TABLE fact_source (
   FOREIGN KEY(fact_id) REFERENCES fact (id), 
   FOREIGN KEY(source_id) REFERENCES source (id)
 );
+CREATE TABLE fact_input (
+  fact_id INTEGER NOT NULL, 
+  input_id INTEGER NOT NULL, 
+  PRIMARY KEY (fact_id, input_id), 
+  CONSTRAINT not_its_own_input CHECK (fact_id != input_id), 
+  FOREIGN KEY(fact_id) REFERENCES fact (id), 
+  FOREIGN KEY(input_id) REFERENCES fact (id)
+);
 CREATE TABLE event (
   id INTEGER NOT NULL, 
   slug VARCHAR NOT NULL, 
@@ -203,6 +214,15 @@ CREATE TABLE event_part (
   CONSTRAINT legal_status_allowed CHECK (legal_status IN ('proposed', 'passed_one', 'passed', 'signed', 'in_force', 'not_applicable', 'reversed', 'failed')), 
   FOREIGN KEY(event_id) REFERENCES event (id), 
   FOREIGN KEY(fact_id) REFERENCES fact (id)
+);
+CREATE TABLE status_check (
+  id INTEGER NOT NULL, 
+  event_id INTEGER NOT NULL, 
+  checked_at VARCHAR NOT NULL, 
+  same BOOLEAN NOT NULL, 
+  found JSON NOT NULL, 
+  PRIMARY KEY (id), 
+  FOREIGN KEY(event_id) REFERENCES event (id)
 );
 CREATE TABLE weight (
   id INTEGER NOT NULL, 
@@ -272,12 +292,17 @@ CREATE TABLE warning (
   reasons_json JSON NOT NULL, 
   opened_at VARCHAR NOT NULL, 
   review_by VARCHAR NOT NULL, 
-  closed_at VARCHAR, 
-  close_reason_th VARCHAR, 
+  state VARCHAR NOT NULL, 
+  superseded_by INTEGER, 
+  ended_at VARCHAR, 
+  end_reason_th VARCHAR, 
   PRIMARY KEY (id), 
   UNIQUE (event_id, node, horizon, version), 
   CONSTRAINT level_allowed CHECK (level IN ('none', 'watch', 'caution', 'elevated')), 
-  CONSTRAINT close_reason_required CHECK (closed_at IS NULL OR length(trim(close_reason_th)) > 0), 
+  CONSTRAINT state_allowed CHECK (state IN ('open', 'superseded', 'closed')), 
+  CONSTRAINT ended_when_not_open CHECK ((state = 'open') = (ended_at IS NULL)), 
+  CONSTRAINT close_reason_required CHECK (state != 'closed' OR length(trim(end_reason_th)) > 0), 
+  CONSTRAINT new_version_required CHECK ((state = 'superseded') = (superseded_by IS NOT NULL)), 
   FOREIGN KEY(event_id) REFERENCES event (id), 
   FOREIGN KEY(chain_id) REFERENCES chain (id)
 );
@@ -293,10 +318,27 @@ CREATE TABLE expert_view (
   published_at VARCHAR NOT NULL, 
   source_id INTEGER NOT NULL, 
   retail_status VARCHAR NOT NULL, 
+  still_current BOOLEAN NOT NULL, 
+  cleared_by VARCHAR, 
+  cleared_at VARCHAR, 
   PRIMARY KEY (id), 
   CONSTRAINT stance_allowed CHECK (stance IN ('positive', 'neutral', 'cautious')), 
   CONSTRAINT retail_status_allowed CHECK (retail_status IN ('cleared', 'team_only')), 
+  CONSTRAINT clearing_person_required CHECK (retail_status != 'cleared' OR cleared_by IS NOT NULL), 
   FOREIGN KEY(source_id) REFERENCES source (id)
+);
+CREATE TABLE day (
+  id INTEGER NOT NULL, 
+  day VARCHAR NOT NULL, 
+  snapshot_id INTEGER NOT NULL, 
+  event_ids JSON NOT NULL, 
+  left_out JSON NOT NULL, 
+  view_th VARCHAR NOT NULL, 
+  view_by VARCHAR, 
+  view_at VARCHAR, 
+  PRIMARY KEY (id), 
+  UNIQUE (day), 
+  FOREIGN KEY(snapshot_id) REFERENCES snapshot (id)
 );
 CREATE TABLE claim (
   id INTEGER NOT NULL, 
@@ -364,7 +406,7 @@ CREATE TABLE approval (
   approved_at VARCHAR NOT NULL, 
   content_hash VARCHAR NOT NULL, 
   PRIMARY KEY (id), 
-  CONSTRAINT item_type_allowed CHECK (item_type IN ('event', 'text')), 
+  CONSTRAINT item_type_allowed CHECK (item_type IN ('event', 'text', 'day', 'group')), 
   CONSTRAINT label_required CHECK (length(trim(label)) > 0), 
   FOREIGN KEY(user_id) REFERENCES user (id)
 );
@@ -378,6 +420,9 @@ CREATE TABLE audit_log (
 );
 ```
 
+- `fact_input` links a calculated fact to the facts it was made from. A fact with no source and no sourced inputs is blocked from every page.
+- `warning.state` is `open`, `closed` or `superseded`. Closed means the risk ended, with a reason. Superseded means a newer calculation replaced it.
+- `status_check` holds every recheck of a bill. `day` holds each daily summary: its events, what was left out and why, and the Robowealth view with its writer.
 - `fact` keeps the exact text of each value and its `value_type`. SQLite fills `value_text`, `value_number` and `value_date` from it.
 - `chain_link.inputs_json` stores the exact inputs given to `impact_rules.py`, the points and the level before any cap.
 - `claim.chain_json` holds a full copy of the chain. `approval` holds user, time, content hash and label.
@@ -413,6 +458,8 @@ A correction creates a new claim that points to the old one through `supersedes_
 - Two outlets repeating the same agency story count as one source. Compare the credited agency, `owner_group` and text similarity. Two outlets quoting the same company or person also count as one. Outlets with the same owner count as one.
 - Each tier 1 fact stores the words it rests on. Loading fails if those words are not in the saved file or do not state the stored value. When a value needs interpretation, such as a time zone, the fact file explains it.
 - Mark a conflict when sources give different values for the same item, date and unit beyond rounding. Prefer tier 1, but show the conflict to the reviewer.
+- Two rules settle a market close. The official exchange beats news reports, and the previous close plus the change must equal the close. Hide the row only if neither settles it. A SET close can be typed into `imports/set_close.csv` with its link.
+- CNBC and NBC count as one source for now. Two outlets that repeat the same Reuters or AP report also count as one.
 - A bill passed by one chamber, passed by both, signed and in force are different facts. Set `legal_status` from a tier 1 source.
 
 ## 6. Finding and scoring events
@@ -499,6 +546,8 @@ Example: with a 25% weight and an assumed 10% fall, the direct effect is 0.25 x 
 - `passed_one` means one chamber passed the bill. `passed` means both did. `failed` means it will not become law.
 - Track the president's decision as one of four outcomes: signed, vetoed, became law unsigned, died unsigned. A veto that Congress overrides is stored as `overridden`.
 - The president has 10 days, not counting Sundays, after receiving the bill. If Congress has adjourned and prevents its return, an unsigned bill dies. Take the receipt date and the status of Congress from official records. Until both are recorded, say it is unclear. A press report can be shown as unconfirmed, but it cannot set the date.
+- Say that it is disputed whether short pro forma sessions stop a pocket veto.
+- Recheck the bill with `uv run rw recheck FOLDER` before every review, and show the time of the last check. A new approval is refused when the last check is older than 12 hours. A changed status hides the page at once.
 - Until the bill is law, cap confidence at medium, store the condition, and start each effect with "หากกฎหมายมีผลบังคับใช้".
 - If the bill dies or is vetoed, close every open warning and store the reason. If Congress overrides the veto, open new warnings from a new calculation.
 - Each part of a law has its own start rule, date and status. Store them in `event_part` from the bill text. Before the bill is law, show the number of days and no calendar date. Afterwards, show the latest date for each rule. A part counts as in force only when it starts on its own or when its rule has been issued.
@@ -532,7 +581,7 @@ Set by `warning_level()` for each node, using that node's own chain confidence.
 | elevated | เสี่ยงสูงขึ้น | High confidence, in force, measured exposure, and support from past cases or company guidance |
 
 - An index gets its own level. A warning on chips does not automatically become a warning on the Nasdaq-100. Cap every index at `watch` until the investment team sets a minimum effect (`impact.index_min_effect`).
-- Close a warning when the bill behind it fails (section 7A). A closed warning always has a reason.
+- Close a warning when the bill behind it fails (section 7A). A closed warning always has a reason. When a newer calculation replaces a warning, mark the old one superseded.
 - Store the reason for each rule that passed or failed, and show it to the reviewer.
 - Review an open warning when its facts change and at least every 30 days. After 45 days without review, hide it and alert the team.
 - The reviewer can lower a level with a reason. Raising one needs new evidence and a recalculation.
@@ -542,9 +591,11 @@ Every warning states what changed, affected groups, reason, confidence, time per
 
 ## 10. Expert views
 
-- Follow the earlier "Big firm views" rules. Store the exact firm, unit, author, date and time period.
+- Follow the earlier "Big firm views" rules. Store the exact firm, unit, author, date and time period. `config/firms.yaml` lists each unit and its own pages, so a link to another unit is refused.
+- Enter views by hand on `/experts`, or in `imports/expert_views.csv` with `uv run rw experts`. Write the summary in our own words, at most 300 characters.
+- A view known only from a press report stays with the team. It can be cleared only after someone reads the firm's own page.
 - Group views by node and time period before comparing them. A 12-month view and a 10-year view do not disagree just because they differ.
-- Look for the opposing view on purpose with a second search. If none is found, show "ยังไม่พบมุมมองที่ต่างออกไปจากแหล่งที่ตรวจ".
+- Look for the opposing view on purpose with a second search. If none is found, show "ยังไม่พบมุมมองที่ต่างออกไปจากแหล่งที่ตรวจ". If one exists but may not be shown, say that instead.
 - Hide views older than 90 days from the retail page unless the firm still lists them as current.
 - `retail_status` starts as `team_only`. Only a named reviewer can change it.
 - Expert views do not add confidence points unless they provide checkable evidence. Agreement alone is not evidence.
@@ -614,16 +665,19 @@ At most 10 requests per daily run, including retries. Planned use:
 | E601 | A published claim was changed, or a result used data from the wrong date |
 | E701 | There is no valid human approval for this exact content hash |
 
-E101 to E303 and E501 run when an event is saved and again before approval. E401 comes with expert views in step 3. The database enforces the first half of E601, and the date check comes in step 4. E701 is enforced by the approval hash.
+E101 to E303 and E501 run when an event is saved and again before approval. E401 runs when a view is saved, cleared and shown. The database enforces the first half of E601, and the date check comes in step 4. E701 is enforced by the approval hash.
 
-For E301 and E302, use a Thai phrase list plus a model check. The phrase list is built. The model check is not, so the reviewer reads every draft. Do not ban "จะ" everywhere, because it is correct for scheduled facts such as "จะประกาศเวลา 14:00 น." Check the sentence's meaning, and send unclear cases to the reviewer.
+For E301 and E302, use a Thai phrase list plus a model check. Both stay in the plan. The phrase list is built. The model check is not, so every approval form tells the reviewer to read every line for advice wording, and refuses without that tick. Do not ban "จะ" everywhere, because it is correct for scheduled facts such as "จะประกาศเวลา 14:00 น." Check the sentence's meaning, and send unclear cases to the reviewer.
 
 ## 15. Pages and API
 
 | Route | Content |
 |---|---|
-| `/` | The daily summary (section 21). Until it is built, the newest event |
+| `/` | The newest daily summary (section 21). Readers see the newest approved one |
+| `/days/{date}` | The daily summary of one day |
 | `/events/{slug}` | Facts, chain, both time periods, groups hurt and helped, experts, what to watch, sources |
+| `/groups` | All groups. Readers see approved ones |
+| `/experts` | Expert views: list, entry form, clear and withdraw. Team only |
 | `/groups/{id}` | Current outlook, changes over time, open events, experts, link to matching funds |
 | `/weekly/{date}` | Weekly summary by group |
 | `/review` | Queue, rule results, evidence beside text, edit, approve, reject |
@@ -650,11 +704,12 @@ The saved files are in `fixtures/chip-law`. Official texts are stored in full or
 
 | Item | Result on 23 December 2026 |
 |---|---|
-| Status | `passed`, outcome `pending`. No official record that the president received it |
+| Status | `passed`, outcome `pending`. No official record that the president received it. The page shows the time of the last check |
 | Status of Congress | Both chambers next meet on 24 December. No final adjournment found. The term ends on 3 January 2027 |
 | Prices | Context only. The House voted after US markets closed on 21 December, so that day's close does not include the vote |
-| Chip group exposure | NVIDIA, KLA, Lam and Applied cover 27.21% of SMH. Not measured. China share at most 20.05% |
-| Chip equipment exposure | KLA, Lam and Applied cover 67.42% of the sub-group. Measured. China share at most 32.23% |
+| Chip group exposure | Average China share 20.04% of total sales, for the companies we have data for (NVIDIA, KLA, Lam and Applied, 27.21% of SMH). With ASML the coverage is 32.24%, below 60%, so not measured |
+| Chip equipment exposure | Average China share 32.23% of total sales, for KLA, Lam and Applied, 67.42% of the sub-group. With ASML the coverage is 94.32%, so measured. Only Teradyne is missing |
+| ASML | 5.02% of SMH in the file of 21 December. China was 23% of system sales in Q3 2026. No checked source gives its Q3 share of total sales |
 
 | Link | Primary | Independent tier 2 | Exposure | Contrary | Score | Confidence | Warning |
 |---|---|---|---|---|---|---|---|
@@ -681,9 +736,9 @@ The strongest evidence against the equipment link is in the bill itself. It exem
 ## 19. Build order
 
 1. Built: config, database, `impact_rules.py` and tests.
-2. Built, waiting for review: chip bill from saved files, with facts, chains, warnings, event page, login and test approval.
-3. The daily summary as home page (section 21), group pages and expert views. Start only after step 2 is approved. Stop for review.
-4. Past events, claim checking and weekly group trend with backtest.
+2. Built and approved: chip bill from saved files, with facts, chains, warnings, event page, login and test approval.
+3. Built, waiting for review: the daily summary as home page (section 21), group pages and expert views.
+4. Start only after step 3 is approved. Past events, claim checking and weekly group trend with backtest.
 5. Automatic daily run, weekly summary and the 3-minute video.
 
 Done when an offline run produces the chip story, every validation code has a passing and a failing test, one approval publishes it privately, and the claim appears in the track record.
@@ -702,7 +757,7 @@ Done when an offline run produces the chip story, every validation code has a pa
 
 ## 21. Daily summary page (สรุปข่าวเช้านี้)
 
-Status: planned. Build it only after step 2 is approved. The sketch is `docs/review/step-2/daily-summary-sketch.html`.
+Status: built in `src/rw/daily.py`, waiting for review. Screenshots are in `docs/review/step-3`.
 
 One page covers all the important news of the day. A retail reader finishes it in about 3 minutes. It becomes the home page and replaces the earlier home sketch and the separate short retail text. Each story links to its full event or group page.
 
@@ -712,10 +767,10 @@ The company likes the style of a newsletter sample. Copy its strengths: one head
 
 1. Headline: the day's main story in one sentence.
 2. สรุปใน 3 บรรทัด.
-3. ตลาดเมื่อคืน: a small table of S&P 500, Nasdaq-100, SET, US 10-year yield, oil, gold and USD/THB. Each has its close, change and date. Hide a row if there is no permitted source, or if sources disagree.
-4. ข่าวสำคัญ: 3 to 5 stories. Each has what happened, why, which groups or funds it may affect, the warning level, sources and a link to the full page.
+3. ตลาดเมื่อคืน: a small table of S&P 500, Nasdaq-100, SET, US 10-year yield, oil, gold and USD/THB. Each has its close, change and date. If the dates differ, say so. Hide a row if there is no permitted source, if sources disagree, or if it is more than 5 days old, and tell the reviewer. Also tell the reviewer which rows rest on one source.
+4. ข่าวสำคัญ: 1 to 3 stories. Each has what happened, why, which groups or funds it may affect, the warning level, sources and a link to the full page.
 5. กลุ่มที่ขึ้นและลง: groups first. Name a stock only when it explains the group's move, at most 5 on the page.
-6. มุมมองผู้เชี่ยวชาญ: up to 2 views with name, firm and date, including one that disagrees if there is one.
+6. มุมมองผู้เชี่ยวชาญ: up to 2 views with name, firm and date, including one that disagrees if there is one. Hidden when empty.
 7. สิ่งที่ต้องติดตาม: next events with Thai date and time.
 8. มุมมองของ Robowealth: written by their team only, hidden when empty.
 9. Sources, data time, approver and risk notice.
@@ -723,13 +778,14 @@ The company likes the style of a newsletter sample. Copy its strengths: one head
 ### Rules
 
 - Build it from facts, events and warnings already in the database. Do no separate AI research for this page.
-- Maximum 3,500 Thai characters. If it is too long, drop the lowest scoring story. Never shorten a warning or its conditions.
+- Maximum 3,500 Thai characters, and one A4 page. Measured on 23 December, one sheet holds about 3,300 characters, so `daily.max_characters` is 3,300. If it is too long, drop the lowest scoring story. Never shorten a warning or its conditions.
 - Every number links to its source and date.
 - Never mix up Nasdaq-100, Nasdaq Composite and QQQ. Print the exact name.
 - No buy, sell, hold, "don't panic" or "check your portfolio" lines. Say what the risk is and who it affects.
 - No invented presenter and no AI-written personal opinion.
 - People: report only what an official body, company filing or rating agency says that matters to investors. Leave out private life and unproven claims.
-- If fewer than 3 stories pass the checks, publish fewer.
+- If fewer than 3 stories pass the checks, publish fewer. A story that fails a check is left out, and the reviewer sees why.
+- The page can be approved only after each story on it is approved. Story links work for the reviewer before that.
 - It needs the same human approval as every other page. The video uses the same story order.
 
 ### Tests

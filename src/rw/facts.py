@@ -57,7 +57,7 @@ def show(value, unit, value_type="number", about=False):
         digits = f"{size.normalize():,f}"
     else:
         places = 0 if unit in ("days", "bp", "baht", "dollar") else 4 if unit == "rate" and size < 1 else 2
-        if unit not in ("pct", "move", "index", "rate", "thb", "usd", "days", "bp", "baht", "dollar", *BIG):
+        if unit not in ("pct", "move", "index", "rate", "thb", "usd", "days", "bp", "baht", "dollar", "points", *BIG):
             places = max(0, -number.as_tuple().exponent)
         digits = f"{Decimal(calc.tidy(size, places)):,}"
     minus = "−" if number < 0 else ""
@@ -66,6 +66,7 @@ def show(value, unit, value_type="number", about=False):
         "move": signed(number, f"{digits}%"),
         "share": f"{minus}{digits}%",
         "change": signed(number, f"{digits}%"),
+        "points": signed(number, f"{digits} จุด"),
         "index": f"{minus}{digits}",
         "rate": digits,
         "thb": f"{minus}{digits} บาท",
@@ -189,9 +190,14 @@ def derived(rows, content):
                 )
 
     run = calc.streak([value for _, value in points["px.^GSPC"]])
-    if run > 1:
+    if run > 1 and max(points["px.^GSPC"])[0] == found["px.^GSPC"]["period"]:
         yield made("calculated", "calc.sp500_streak", "S&P 500 ปิดบวกติดต่อกัน", run, "days",
                    "นับจำนวนวันที่ราคาปิดสูงกว่าวันก่อน", ["px.^GSPC"], found["px.^GSPC"]["period"])
+
+    if "ust.10y" in found and found["ust.10y"]["previous"]:
+        row = found["ust.10y"]
+        yield made("calculated", "calc.ust.10y_change", f"{row['label']} เปลี่ยนแปลงจากวันทำการก่อน", Decimal(row["value"]) - Decimal(row["previous"]), "points",
+                   "ผลตอบแทนล่าสุด − ผลตอบแทนวันทำการก่อน", ["ust.10y"], row["period"], row["source_url"], row["source_name"])
 
     if {"ust.2y", "ust.10y"} <= found.keys():
         gap = (Decimal(found["ust.10y"]["value"]) - Decimal(found["ust.2y"]["value"])) * 100

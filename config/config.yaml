@@ -37,6 +37,27 @@ impact:
   review_days: 30
   status_hours: 12
   index_min_effect:
+daily:
+  max_stories: 3
+  max_characters: 3300
+  min_score: 65
+  story_days: 7
+  price_days: 5
+  groups_each: 4
+  max_stocks: 5
+  stock_share: 0.10
+  max_watch: 5
+  market:
+    - {name: S&P 500, close: "px.^GSPC", change: "mv.^GSPC"}
+    - {name: Nasdaq-100, close: "px.^NDX", change: "mv.^NDX"}
+    - {name: SET Index, close: "px.^SET.BK", change: "mv.^SET.BK"}
+    - {name: พันธบัตรสหรัฐฯ, note: อายุ 10 ปี, close: ust.10y, change: calc.ust.10y_change}
+    - {name: น้ำมันเบรนท์, note: ต่อบาร์เรล, close: "px.BZ=F", change: "mv.BZ=F"}
+    - {name: ทองคำฟิวเจอร์ส, note: ต่อออนซ์, close: "px.GC=F", change: "mv.GC=F"}
+    - {name: บาทต่อดอลลาร์, note: ลด=แข็งค่า, neutral: true, close: "px.THB=X", change: "mv.THB=X"}
+experts:
+  new_days: 7
+  hide_after_days: 90
 approval_label: ทดสอบการอนุมัติ ใช้ภายในเท่านั้น
 hosts: [127.0.0.1, localhost]
 session_hours: 12

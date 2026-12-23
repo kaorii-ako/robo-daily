@@ -76,13 +76,13 @@ def test_pages_fit_and_show_required_labels(site):
     with sync_playwright() as driver:
         browser = driver.chromium.launch()
         for width in (390, 1440):
-            page = browser.new_page(viewport={"width": width, "height": 900})
+            page = browser.new_context(viewport={"width": width, "height": 900}).new_page()
             page.set_default_timeout(5000)
             page = visit(page, f"{site}/login")
             page.fill("#username", "ผู้ตรวจ")
             page.fill("#password", SECRET)
             page.press("#password", "Enter")
-            page.wait_for_url(f"**{EVENT}")
+            page.wait_for_url(f"{site}/")
             for audience in ("retail", "institutional"):
                 page = visit(page, f"{site}{EVENT}?audience={audience}")
                 text = page.inner_text("body")

@@ -15,11 +15,12 @@ from sqlalchemy import select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import HTMLResponse
 
-from rw import accounts, brief, charts, checks, event_page, events, recheck, snapshot, verify
-from rw.cite import MOMENTS, Citations
-from rw.config import ROOT, settings, today
-from rw.db import Briefing, Event, NeedsMigration, PricePoint, Story, Text, session
+from rw import accounts, brief, charts, checks, daily, event_page, events, experts, group_page, recheck, snapshot, verify
+from rw.cite import MOMENTS, Citations, ranges
+from rw.config import ROOT, load, settings, today
+from rw.db import Briefing, Event, ExpertView, NeedsMigration, PricePoint, Snapshot, Story, Text, session
 from rw.facts import PLACEHOLDER, EditionLocked, store, by_ref, display, edition_facts, show, thai_date, thai_period
+from rw.groups import groups
 from rw.write.story import SECTIONS
 
 app = FastAPI(title="Robowealth briefing", docs_url=None, redoc_url=None, openapi_url=None)
@@ -28,6 +29,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings()["hosts"])
 pages = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape())
 USER = ContextVar("user", default=None)
 pages.globals["user"] = USER.get
+pages.filters["ranges"] = ranges
 COOKIE = "rw_session"
 REVIEWERS = ("reviewer", "admin")
 HEADERS = {
@@ -71,7 +73,7 @@ def admit(request):
         return None, stop(503, str(error))
     if user is None:
         return None, RedirectResponse("/login", 303)
-    if user["role"] not in REVIEWERS and not (path in ("/", "/logout") or request.method == "GET" and path.startswith("/events/")):
+    if user["role"] not in REVIEWERS and not (path in ("/", "/logout", "/groups") or request.method == "GET" and path.startswith(("/events/", "/days/", "/groups/"))):
         return None, stop(403, "บัญชีนี้ไม่มีสิทธิ์เปิดหน้านี้")
     return user, None
 
@@ -138,8 +140,160 @@ async def logout(request: Request):
 @app.get("/")
 def home():
     with session() as db:
-        latest = db.scalar(select(Event.slug).order_by(Event.first_seen.desc(), Event.id.desc()))
-    return RedirectResponse(f"/events/{latest}" if latest else f"/preview/{today()}", 303)
+        for day in db.scalars(select(Snapshot.edition_date).order_by(Snapshot.edition_date.desc()).limit(7)):
+            page = day_page(db, day)
+            if page:
+                return page
+    return stop(200, "ยังไม่มีสรุปข่าวที่ผ่านการอนุมัติ")
+
+
+def is_reviewer():
+    return USER.get()["role"] in REVIEWERS
+
+
+def build_day(db, day):
+    try:
+        return daily.build(db, day, pages.get_template("daily_body.html").render, event_hash)
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+
+
+def day_page(db, day):
+    built = build_day(db, day)
+    approval = None if built["problems"] or built["waiting"] else event_page.approval(db, "day", daily.number(day), built["hash"])
+    if approval is None and not is_reviewer():
+        return None
+    return simple(
+        "daily.html", title="สรุปข่าวเช้านี้", body=Markup(built["body"]), draft=approval is None, problems=built["problems"] + built["waiting"] + built["stale"], approval=approval, gaps=built["snapshot"].gaps,
+        built=built if is_reviewer() else None, limit=settings()["daily"]["max_characters"], team=experts.featured(db, built["nodes"], day, cleared=False) if is_reviewer() else None,
+    )
+
+
+@app.get("/days/{day}")
+def show_day(day: date):
+    with session() as db:
+        page = day_page(db, day)
+        if page is None:
+            raise HTTPException(404, "ยังไม่มีเนื้อหาที่ผ่านการอนุมัติ")
+        return page
+
+
+def sign(db, sent, kind, number, content_hash, problems, **detail):
+    if problems:
+        raise HTTPException(409, "ยังไม่ผ่านการตรวจ จึงอนุมัติไม่ได้")
+    if sent.get("read") != "yes":
+        raise HTTPException(409, "ต้องอ่านทุกบรรทัดและยืนยันก่อนอนุมัติ")
+    if not hmac.compare_digest(sent.get("content_hash", "").encode(), content_hash.encode()):
+        raise HTTPException(409, "เนื้อหาเปลี่ยนไปหลังจากที่เปิดหน้านี้ กรุณาอ่านใหม่ก่อนอนุมัติ")
+    event_page.approve(db, kind, number, USER.get(), content_hash, **detail)
+
+
+@app.post("/days/{day}/approve")
+async def approve_day(day: date, request: Request):
+    sent = await form(request)
+    with session() as db:
+        built = build_day(db, day)
+        shown = daily.row(built)
+        shown.snapshot_id, shown.event_ids, shown.left_out = built["snapshot"].id, [e.id for e in built["events"]], built["left_out"]
+        db.add(shown)
+        sign(db, sent, "day", daily.number(day), built["hash"], built["problems"] + built["waiting"] + built["stale"], day=str(day), events=shown.event_ids, left_out=shown.left_out)
+    return RedirectResponse(f"/days/{day}", 303)
+
+
+@app.post("/days/{day}/view")
+async def write_view(day: date, request: Request):
+    sent = await form(request)
+    words, by = sent.get("view", "").strip(), sent.get("by", "").strip()
+    if words and not by or len(words) > 600:
+        raise HTTPException(400, "ต้องใส่ชื่อผู้เขียน และข้อความต้องไม่เกิน 600 ตัวอักษร")
+    with session() as db:
+        shown = daily.row(build_day(db, day))
+        shown.view_th, shown.view_by, shown.view_at = words, by or None, accounts.stamp(accounts.now())
+        db.add(shown)
+        accounts.record(db, USER.get()["name"], "robowealth_view_saved", day=str(day), by=by, empty=not words)
+        db.commit()
+    return RedirectResponse(f"/days/{day}", 303)
+
+
+def group_body(db, name):
+    return group_page.build(db, name, today(), pages.get_template("group_body.html").render, event_hash)
+
+
+@app.get("/groups")
+def list_groups():
+    rows = []
+    with session() as db:
+        for name, spec in groups().items():
+            built = group_body(db, name)
+            done = not built["problems"] and event_page.approval(db, "group", 0, built["hash"])
+            if done or is_reviewer():
+                rows.append({"id": name, "name": spec["name_th"], "now": built["now"], "note": "" if done else "ฉบับร่าง" if built["events"] else "ยังไม่มีเหตุการณ์"})
+    return simple("groups.html", title="กลุ่มที่เราติดตาม", rows=sorted(rows, key=lambda r: not r["now"]))
+
+
+@app.get("/groups/{name}")
+def show_group(name: str):
+    if name not in groups():
+        raise HTTPException(404, "ไม่พบกลุ่มนี้")
+    with session() as db:
+        built = group_body(db, name)
+        approval = None if built["problems"] else event_page.approval(db, "group", 0, built["hash"])
+        if approval is None and not is_reviewer():
+            raise HTTPException(404, "ยังไม่มีเนื้อหาที่ผ่านการอนุมัติ")
+        spec = groups()[name].get("funds") or {}
+        return simple(
+            "group.html", title=groups()[name]["name_th"], group=name, body=Markup(built["body"]), draft=approval is None, problems=built["problems"] + built["stale"], approval=approval, reviewer=is_reviewer(), content_hash=built["hash"],
+            unchecked=spec.get("url") if not spec.get("checked_on") else None, team=experts.for_group(db, name, today(), cleared=False) if is_reviewer() else None,
+        )
+
+
+@app.post("/groups/{name}/approve")
+async def approve_group(name: str, request: Request):
+    sent = await form(request)
+    if name not in groups():
+        raise HTTPException(404, "ไม่พบกลุ่มนี้")
+    with session() as db:
+        built = group_body(db, name)
+        sign(db, sent, "group", 0, built["hash"], built["problems"] + built["stale"], group=name)
+    return RedirectResponse(f"/groups/{name}", 303)
+
+
+def expert_page(error=None, status=200):
+    with session() as db:
+        views = [experts.describe(db, v) for v in db.scalars(select(ExpertView).order_by(ExpertView.node, ExpertView.published_at.desc()))]
+    units = [(firm, unit) for firm, found in load("firms").items() for unit in found]
+    return simple("experts.html", status, title="มุมมองผู้เชี่ยวชาญ", views=views, error=error, units=units, nodes=[(k, g["name_th"]) for k, g in groups().items()], stances=experts.STANCE, spans=experts.HORIZON)
+
+
+@app.get("/experts")
+def list_experts():
+    return expert_page()
+
+
+@app.post("/experts")
+async def add_expert(request: Request):
+    sent = await form(request)
+    sent["firm"], _, sent["unit"] = sent.pop("who", "").partition("|")
+    try:
+        with session() as db:
+            experts.add(db, sent, USER.get()["name"])
+    except experts.Refused as error:
+        return expert_page(str(error), 400)
+    return RedirectResponse("/experts", 303)
+
+
+@app.post("/experts/{number}/{action}")
+async def clear_expert(number: int, action: Literal["clear", "withdraw"], request: Request):
+    await form(request)
+    with session() as db:
+        found = db.get(ExpertView, number)
+        if found is None:
+            raise HTTPException(404, "ไม่พบมุมมองนี้")
+        try:
+            experts.set_cleared(db, found, USER.get(), action == "clear")
+        except experts.Refused as error:
+            return expert_page(str(error), 409)
+    return RedirectResponse("/experts", 303)
 
 
 def opened_event(db, slug):
@@ -162,7 +316,7 @@ def show_event(slug: str, audience: Literal["retail", "institutional"] = "retail
     with session() as db:
         item = opened_event(db, slug)
         content_hash = event_hash(db, item)
-        approval = None if recheck.changed(db, item) else event_page.approval(db, item, content_hash)
+        approval = None if recheck.changed(db, item) else event_page.approval(db, "event", item.id, content_hash)
         reviewer = USER.get()["role"] in REVIEWERS
         if approval is None and not reviewer:
             raise HTTPException(404, "ยังไม่มีเนื้อหาที่ผ่านการอนุมัติ")
@@ -178,12 +332,7 @@ async def approve(slug: str, request: Request):
     sent = await form(request)
     with session() as db:
         item = opened_event(db, slug)
-        if events.check(db, item, today()) or recheck.problems(db, item):
-            raise HTTPException(409, "ยังไม่ผ่านการตรวจ จึงอนุมัติไม่ได้")
-        content_hash = event_hash(db, item)
-        if not hmac.compare_digest(sent.get("content_hash", "").encode(), content_hash.encode()):
-            raise HTTPException(409, "เนื้อหาเปลี่ยนไปหลังจากที่เปิดหน้านี้ กรุณาอ่านใหม่ก่อนอนุมัติ")
-        event_page.approve(db, item, USER.get(), content_hash)
+        sign(db, sent, "event", item.id, event_hash(db, item), events.check(db, item, today()) + recheck.problems(db, item), slug=item.slug, version=item.version)
     return RedirectResponse(f"/events/{slug}", 303)
 
 

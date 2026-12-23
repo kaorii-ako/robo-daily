@@ -107,6 +107,18 @@ def recheck(args):
         return 0 if found.same else 2
 
 
+def experts(args):
+    from rw.db import session
+    from rw.experts import load_file
+
+    with session() as db:
+        saved, refused = load_file(db)
+    print(f"บันทึกมุมมองผู้เชี่ยวชาญ {saved} รายการ เฉพาะทีมงาน")
+    for problem in refused:
+        print("  ไม่รับ:", problem)
+    return 2 if refused else 0
+
+
 def user(args):
     from getpass import getpass
 
@@ -153,6 +165,7 @@ def main():
     command = commands.add_parser("recheck")
     command.add_argument("folder")
     command.set_defaults(run=recheck)
+    commands.add_parser("experts").set_defaults(run=experts)
     command = commands.add_parser("user")
     command.add_argument("name")
     command.add_argument("--role", choices=["viewer", "reviewer", "admin"], default="reviewer")
