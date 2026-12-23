@@ -1,20 +1,31 @@
 # Handoff
 
-**Updated**: 23 December 2026. `group-impact-spec.md` (version 1.2) leads. Steps 1 and 2 are approved. Step 3 (daily summary, group pages, expert views) is built and waits for the owner's review. Do not start step 4 before that.
+**Updated**: 23 December 2026. `group-impact-spec.md` leads. Steps 3A to 6 are built. All real pages are waiting for approval. The visual design is not approved yet. Demo guide: `docs/DEMO.md`. Decisions: `docs/review/decisions.md`. Company questions: `docs/COMPANY-QUESTIONS.md`.
 
 ## Run it
 ```sh
 uv sync
-uv run rw migrate                    # once, only for a database made before 23 December
-uv run rw user NAME --role reviewer  # asks for a password, run it in a normal terminal
-uv run rw collect                    # market data for today
-uv run rw facts --skip-news          # turns it into checked facts
-uv run rw event fixtures/chip-law    # saves the chip bill and prints the inputs of every link
-uv run rw recheck fixtures/chip-law  # asks official records for a new bill status, run before every review
-uv run rw experts                    # loads imports/expert_views.csv, team only
-uv run rw serve --port 8001          # http://127.0.0.1:8001, login required
+uv run rw user NAME --role reviewer   # asks for a password, run it in a normal terminal
+uv run rw daily                       # the whole morning: data, facts, stories, prices, claims, trend, pages
+uv run rw serve --port 8001           # http://127.0.0.1:8001, login required
+uv run rw --date 2026-12-23 demo      # test copy with test approvals in data/demo, replaces the old copy
+RW_DATA_DIR=data/demo uv run rw --date 2026-12-23 video   # silent test video from the approved page
+RW_DATA_DIR=data/demo uv run rw --date 2026-12-23 voice   # script length and cost, sends nothing
+uv run rw amend SLUG "old" "new" "why"  # correct a draft, checked and logged
+uv run rw backtest                    # weekly trend test
 uv run pytest
 ```
+`rw daily` starts and stops the local reading model itself. It returns 2 when a source or story failed, writes `data/logs/`, and a second start repeats only unfinished steps. It never approves anything.
+
+05:00 schedule, off by default. Turn it on:
+```sh
+systemctl --user link ~/projects/RoboWealth/deploy/systemd/rw-daily.service ~/projects/RoboWealth/deploy/systemd/rw-daily.timer
+systemctl --user enable --now rw-daily.timer
+```
+Turn it off: `systemctl --user disable --now rw-daily.timer`. The computer must be on. To run while logged out, also use `loginctl enable-linger`.
+
+Single steps: `collect`, `facts`, `stories`, `recheck fixtures/chip-law`, `experts`, `past`.
+
 Approve the event first, then the daily summary, then the group pages. Yahoo's oil and gold rows can be unfinished for hours. On 23 December, Brent for the day before read 90.81 at about 11:30 and 93.90 at 13:26. A 05:00 run would need a second source for these rows.
 
 The older morning briefing pages still work under `/preview/DATE`, for reviewers only:
@@ -66,10 +77,11 @@ uv run rw --date 2026-12-22 write stories
 
 ## Off or not started
 - The AI-written 12-section page is off (`briefing_page` in `config/config.yaml`).
-- Not started: video, voice, news API choice, scheduler, JSON API, `make demo`. The section 11 leak test must also cover scripts and the API once they exist.
+- Built but off: ElevenLabs voice (no request was ever sent) and the 05:00 schedule.
+- Not started: matching pictures to real speech, news API choice, take-down button, model check for advice wording (E301, E302).
 
 ## Next
-Follow the build order in section 19 of `group-impact-spec.md`. The video and voice work moves to its step 5.
+The owner reviews the pages and design, then takes `docs/COMPANY-QUESTIONS.md` to the company.
 
 ## Findings
 - The briefing gives the SET close as 1,441.74. Yahoo gives 1,451.74, and Friday's 1,441.21 plus the reported 10.53 rise is also 1,451.74. The page marks it as a conflict.
@@ -91,10 +103,10 @@ Follow the build order in section 19 of `group-impact-spec.md`. The video and vo
 - SEC Thailand and Bank of Thailand endpoints: their portals refused my requests.
 - The Commerce Ministry's site did not respond, so Thai inflation rests on two news reports of its figure.
 - The date of the figures on several cited news pages, where the link has no date.
-- ElevenLabs v4 credit rate, and whether Bua costs extra.
+- Whether the Bua voice costs extra. The listed v4 API price is US$0.08 for 1,000 characters.
 
 ## Needed from the owner
-- Review of step 3, and a login made with `rw user`.
+- A login made with `rw user`, then review of the real pages, the design and the video.
 - `data/holdings/QQQ.csv`, dated 21 December or later.
 - ASML's Q3 figures checked against its own 6-K. They come from three press reports.
 - Fund links opened by hand, with the date written in `checked_on`.

@@ -806,7 +806,7 @@ At most 10 requests per daily run, including retries. Planned use:
 | E601 | A published claim was changed, or a result used data from the wrong date |
 | E701 | There is no valid human approval for this exact content hash |
 
-E101 to E303 and E501 run when an event is saved and again before approval. E401 runs when a view is saved, cleared and shown. The database enforces the first half of E601, and the date check comes in step 4. E701 is enforced by the approval hash.
+E101 to E303 and E501 run when an event is saved and again before approval. E401 runs when a view is saved, cleared and shown. The database enforces the first half of E601, and `claims.on_time` checks the dates of every result. E701 is enforced by the approval hash.
 
 For E301 and E302, use a Thai phrase list plus a model check. Both stay in the plan. The phrase list is built. The model check is not, so every approval form tells the reviewer to read every line for advice wording, and refuses without that tick. Do not ban "จะ" everywhere, because it is correct for scheduled facts such as "จะประกาศเวลา 14:00 น." Check the sentence's meaning, and send unclear cases to the reviewer.
 
@@ -881,10 +881,10 @@ The strongest evidence against the equipment link is in the bill itself. It exem
 2. Built and approved: chip bill from saved files, with facts, chains, warnings, event page, login and test approval.
 3. Built. The logic is approved (23 December). The visual design is not approved yet. The 3,300 character limit is accepted.
 4. Built: step 3A, fixes: published pages are frozen, exposure is decided by averaged companies only, price types, second price sources, expert views from the firm's own pages.
-5. Step 3B, a real day with several stories, made by the pipeline from free feeds.
-6. Step 4, past events (section 8), claims (section 12) and the weekly group trend with backtest (section 11).
-7. Step 5, one-command daily run, a schedule that stays off, the weekly summary and a silent test video.
-8. Step 6, final check from an empty folder, demo guide and questions for the company.
+5. Built: step 3B, a real day with several stories, made by the pipeline from free feeds.
+6. Built: step 4, past events (section 8), claims (section 12) and the weekly group trend with backtest (section 11). The backtest failed on 23 December, so the trend is team only.
+7. Built: step 5, one-command daily run, a schedule that stays off, the weekly summary and a silent test video. The paid voice step is built, switched off and untested.
+8. Built: step 6, check from a clean copy, `docs/DEMO.md` and `docs/COMPANY-QUESTIONS.md`.
 
 On 23 December the owner asked for steps 3A to 6 in one go, with a stop only after step 6. This replaces the earlier review stops. Nothing is approved on the owner's behalf: real pages and videos stay "waiting for approval", and test approvals happen only in a separate test database. Choices made on the way are in `docs/review/decisions.md`.
 
@@ -925,7 +925,7 @@ The company likes the style of a newsletter sample. Copy its strengths: one head
 ### Rules
 
 - Build it from facts, events and warnings already in the database. Do no separate AI research for this page.
-- Maximum 3,500 Thai characters, and one A4 page. Measured on 23 December, one sheet holds about 3,300 characters, so `daily.max_characters` is 3,300. If it is too long, drop the lowest scoring story. Never shorten a warning or its conditions.
+- Maximum 3,500 Thai characters, and one A4 page. Measured on 23 December, one sheet holds about 3,300 characters, so `daily.max_characters` is 3,300. If it is too long, cut the calendar to 3 items, then move the expert section to the group pages, then drop the lowest scoring story. Never shorten a warning or its conditions.
 - Every number links to its source and date.
 - Never mix up Nasdaq-100, Nasdaq Composite and QQQ. Print the exact name.
 - No buy, sell, hold, "don't panic" or "check your portfolio" lines. Say what the risk is and who it affects.

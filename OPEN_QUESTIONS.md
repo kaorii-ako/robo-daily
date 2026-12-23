@@ -18,3 +18,7 @@
 | Do CNBC and NBC News count as one owner? They split in January 2026 but may share a controlling owner | Counted as one for now, by the owner's decision |
 | Do short pro forma sessions stop a pocket veto? | The page says it is disputed |
 | Which company server can run the 05:00 job? | Runs by hand on the owner's computer |
+| May a published page be taken down, and by whom? | No button. Only a corrected version |
+| Is "may benefit" right for Thai bonds when the rate is held? | Shown with medium confidence. The reviewer should decide |
+
+Questions for the company are collected in `docs/COMPANY-QUESTIONS.md`.
