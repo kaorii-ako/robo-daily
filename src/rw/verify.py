@@ -130,8 +130,12 @@ def gather(rows, content):
             put("prev." + row["key"], row["period"], "close", value=row["previous"], source=row["source_name"], rank=own_rank(row), url=row["source_url"])
         if row["kind"] == "briefing" and row["match"] and row["tier"] != "none":
             put(row["match"], row["period"], row["moment"], value=row["value"], source=row["source_name"], rank=RANK[row["tier"]], url=row["source_url"], rough=row["rough"])
-        elif row["kind"] in ("observed", "calculated") and (row["key"], row["period"][:10]) not in seen:
+        elif row["kind"] in ("observed", "calculated") and ((row["key"], row["period"][:10]) not in seen or row.get("price_type") and row["source_name"] != names["yfinance"]):
             put(row["key"], row["period"], row.get("moment"), value=row["value"], source=row["source_name"], rank=own_rank(row), url=row["source_url"])
+    for row in content.get("observations", ()):
+        if row.get("price_type"):
+            source = names.get(row["source"], row["source"])
+            put(row["key"], row["period"], "close", value=row["value"], source=source, rank=own_rank({"kind": "observed", "source_name": source, "source_url": row["url"]}), url=row["url"])
     for row in evidence_rows():
         put(row["key"], row["period"], row["moment"], value=row["value"], source=row["source_name"], rank=RANK[tier(row["source_url"])], url=row["source_url"], origin=row.get("origin"))
     return pool
@@ -143,6 +147,24 @@ def own_rank(row):
     if row["source_name"] in {load("sources")[feed]["name"] for feed in PRIMARY_FEEDS}:
         return 3
     return 2 if row["source_name"] == load("sources")["yfinance"]["name"] else RANK[tier(row["source_url"])]
+
+
+def balanced(previous, change, value):
+    return None not in (previous, change) and abs(Decimal(previous) + Decimal(change) - Decimal(value)) <= Decimal("0.015")
+
+
+def sum_check(row, content):
+    if not row.get("price_type") or row["kind"] != "observed" or row["previous"] is None:
+        return
+    same = [o for o in content.get("observations", ()) if o["key"] == row["key"] and o["period"] == row["period"] and o.get("price_type")]
+    stated = [o["change"] for o in same if o.get("change")]
+    others = [str(Decimal(o["value"]) - Decimal(o["previous"])) for o in same if o["previous"] and o["price_type"] == row["price_type"] and o["url"] != row["source_url"]]
+    known = ([row["change"]] if row.get("change") else []) + stated + others
+    row["change"] = known[0] if known else str(Decimal(row["value"]) - Decimal(row["previous"]))
+    if not known:
+        row["notes"] = [*row.get("notes", []), "own_change"]
+    if not balanced(row["previous"], row["change"], row["value"]):
+        row["status"], row["notes"] = "conflict", [*row.get("notes", []), "sum"]
 
 
 def adds_up(entry, key, day, pool):
@@ -196,6 +218,7 @@ def run(rows, content):
             row["status"], row["evidence"] = "single_source" if own_rank(row) >= 2 else "unverified", []
         else:
             judge(row, pool)
+            sum_check(row, content)
         known[row["key"]] = row
     return rows
 

@@ -115,7 +115,7 @@ def exposure(name, weights, shares, apart=()):
     return {
         "coverage": coverage, "averaged": covered / total if total else 0.0, "companies": sorted(known, key=known.get, reverse=True), "apart": sorted(other), "missing": sorted(set(held) - set(known) - set(other)),
         "share": sum(w * shares[s] for s, w in known.items()) / covered if covered else None,
-        "measured": coverage >= settings()["impact"]["min_coverage"], "weights_as_of": max((w.as_of for w in held.values()), default=None),
+        "measured": bool(total) and covered / total >= settings()["impact"]["min_coverage"], "weights_as_of": max((w.as_of for w in held.values()), default=None),
     }
 
 

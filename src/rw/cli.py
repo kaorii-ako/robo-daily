@@ -113,7 +113,7 @@ def experts(args):
 
     with session() as db:
         saved, refused = load_file(db)
-    print(f"บันทึกมุมมองผู้เชี่ยวชาญ {saved} รายการ เฉพาะทีมงาน")
+    print(f"บันทึกมุมมองผู้เชี่ยวชาญใหม่หรือที่เปลี่ยน {saved} รายการ")
     for problem in refused:
         print("  ไม่รับ:", problem)
     return 2 if refused else 0

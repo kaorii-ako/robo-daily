@@ -43,7 +43,7 @@ def test_viewer_waits_for_approval_and_cannot_approve(site):
         assert row.label == "ทดสอบการอนุมัติ ใช้ภายในเท่านั้น" and db.get(User, row.user_id).username == "ผู้ตรวจ" and row.approved_at and len(row.content_hash) == 64
 
 
-def test_any_edit_cancels_the_approval(site):
+def test_an_edit_goes_back_to_draft_and_readers_keep_the_frozen_page(site):
     viewer, reviewer = client("ผู้อ่าน"), client("ผู้ตรวจ")
     old = hidden(reviewer.get(PAGE))
     reviewer.post(f"{PAGE}/approve", data=old)
@@ -51,11 +51,16 @@ def test_any_edit_cancels_the_approval(site):
     with session() as db:
         db.scalar(select(Event)).title_th = "หัวข้อที่แก้แล้ว"
         db.commit()
-    assert viewer.get(PAGE).status_code == 404 and "ฉบับร่าง" in reviewer.get(PAGE).text
+    seen, draft = viewer.get(PAGE).text, reviewer.get(PAGE).text
+    assert "หัวข้อที่แก้แล้ว" not in seen and "ฉบับร่าง" not in seen and "หัวข้อที่แก้แล้ว" in draft and "ฉบับร่าง" in draft
     assert reviewer.post(f"{PAGE}/approve", data=old).status_code == 409
+    assert reviewer.post(f"{PAGE}/approve", data=hidden(reviewer.get(PAGE))).status_code == 303
+    seen = viewer.get(PAGE).text
+    assert "หัวข้อที่แก้แล้ว" in seen and "แก้ไขเมื่อ" in seen and "ข้อเท็จจริงไม่เปลี่ยน" in seen
+    assert reviewer.post(f"{PAGE}/approve", data=hidden(reviewer.get(PAGE))).status_code == 409
 
 
-def test_a_changed_bill_status_hides_the_page_at_once(site):
+def test_a_changed_bill_status_is_flagged_and_stops_new_approvals(site):
     viewer, reviewer = client("ผู้อ่าน"), client("ผู้ตรวจ")
     reviewer.post(f"{PAGE}/approve", data=hidden(reviewer.get(PAGE)))
     assert "ตรวจสถานะล่าสุดเมื่อ" in viewer.get(PAGE).text
@@ -68,8 +73,9 @@ def test_a_changed_bill_status_hides_the_page_at_once(site):
     with session() as db:
         db.add(StatusCheck(event_id=1, checked_at=stamp(now() + timedelta(seconds=9)), same=False, found=["มีบันทึกว่าส่งให้ประธานาธิบดีแล้ว"]))
         db.commit()
-    page = reviewer.get(PAGE)
-    assert viewer.get(PAGE).status_code == 404 and "ส่งให้ประธานาธิบดีแล้ว" in page.text and "content_hash" not in hidden(page)
+    page, seen = reviewer.get(PAGE), viewer.get(PAGE)
+    assert seen.status_code == 200 and "มีข้อมูลใหม่หลังเผยแพร่" in seen.text and "ส่งให้ประธานาธิบดีแล้ว" not in seen.text
+    assert "ส่งให้ประธานาธิบดีแล้ว" in page.text and "content_hash" not in hidden(page)
 
 
 def test_failed_checks_block_approval(site):

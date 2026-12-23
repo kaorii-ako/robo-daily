@@ -4,15 +4,17 @@
 {% block content %}
 {{ parts.approved(approval) }}
 {{ body }}
-{% if built %}<section class="card internal"><h2>สำหรับผู้ตรวจ</h2>
+<section class="card internal"><h2>สำหรับผู้ตรวจ</h2>
 <p>ความยาว {{ "{:,}".format(built.size) }} จาก {{ "{:,}".format(limit) }} ตัวอักษร รหัสเนื้อหา <code>{{ built.hash[:12] }}</code></p>
 {% if built.left_out %}<h3>เรื่องที่ไม่ได้แสดง</h3><ul>{% for title, why in built.left_out %}<li>{{ title }}: {{ why }}</li>{% endfor %}</ul>{% endif %}
 {% if built.hidden %}<h3>แถวตลาดที่ซ่อนไว้</h3><ul>{% for name, why in built.hidden %}<li>{{ name }}: {{ why }}</li>{% endfor %}</ul>{% endif %}
 {% if built.single %}<h3>ตัวเลขที่มีแหล่งเดียว ควรตรวจซ้ำ</h3><p>{{ built.single|join(", ") }}</p>{% endif %}
 <p><a href="/preview/{{ built.day }}">ข้อมูลดิบและบรีฟของวันนี้</a></p>
+{% if built.prices %}<h3>ชนิดและเวลาของราคาในตาราง</h3><ul>{% for p in built.prices %}<li>{{ p.name }}: {{ p.type }} {{ p.time }} จาก {{ p.source }}{% if p.also %} ตรงกับ {{ p.also|unique|join(", ") }}{% endif %}{% if p.own %} (ไม่มีแหล่งใดบอกส่วนต่าง จึงคำนวณจากราคาปิดสองวันของแหล่งเดียวกัน การตรวจผลบวกจึงไม่ช่วยยืนยันแถวนี้){% endif %}</li>{% endfor %}</ul><p class="meta">ทุกแถวผ่านการตรวจว่า ราคาปิดก่อนหน้า + ส่วนต่าง = ราคาปิด</p>{% endif %}
+{{ parts.history(history.versions, history.note) }}
 {{ parts.approve("/days/%s/approve"|format(built.day), built.hash, problems, approval) }}</section>
-{% if team %}<section class="card internal"><h2>มุมมองผู้เชี่ยวชาญ เฉพาะทีมงาน</h2><p>ผู้อ่านทั่วไปยังไม่เห็นส่วนนี้ จนกว่าจะมีผู้ตรวจเปิดให้ในหน้า <a href="/experts">มุมมองผู้เชี่ยวชาญ</a></p>{{ parts.views(team) }}</section>{% endif %}
+{{ parts.team(team) }}
 <form class="card internal" method="post" action="/days/{{ built.day }}/view"><h2>มุมมองของ Robowealth</h2><p>ให้ทีมงานเขียนเองเท่านั้น หากเว้นว่างไว้ หน้าเว็บจะไม่แสดงส่วนนี้</p>
 <input type="hidden" name="csrf" value="{{ user().csrf }}"><label for="view">ข้อความ</label><textarea id="view" name="view" rows="4" maxlength="600">{{ built.view.view_th if built.view else "" }}</textarea>
-<label for="by">ชื่อผู้เขียน</label><input id="by" name="by" maxlength="80" value="{{ built.view.view_by or "" if built.view else "" }}"><button type="submit">บันทึกมุมมอง</button></form>{% endif %}
+<label for="by">ชื่อผู้เขียน</label><input id="by" name="by" maxlength="80" value="{{ built.view.view_by or "" if built.view else "" }}"><button type="submit">บันทึกมุมมอง</button></form>
 {% endblock %}

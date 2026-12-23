@@ -1,4 +1,6 @@
 import re
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from markupsafe import Markup, escape
 
@@ -6,6 +8,17 @@ from rw.facts import PLACEHOLDER, display, refs_in, thai_date, thai_period
 from rw.write.common import KINDS
 
 MOMENTS = {"open": "ช่วงเปิดตลาด", "intraday": "ระหว่างวัน", "midday": "ช่วงกลางวัน", "afternoon": "รายงานช่วงบ่าย", "close": "ราคาปิด"}
+
+
+PRICE = {"settlement": "ราคาชำระ (settlement)", "official_close": "ราคาปิดทางการ", "reference": "อัตราอ้างอิงทางการ", "delayed": "ราคาล่าช้า", "live": "ราคาระหว่างซื้อขาย"}
+CITIES = {"America/New_York": "นิวยอร์ก", "Europe/London": "ลอนดอน", "Asia/Bangkok": "ไทย", "Europe/Berlin": "แฟรงก์เฟิร์ต"}
+
+
+def price_time(text):
+    moment = datetime.fromisoformat(text)
+    offset = moment.utcoffset()
+    city = next((name for zone, name in CITIES.items() if moment.replace(tzinfo=ZoneInfo(zone)).utcoffset() == offset), "")
+    return f"{thai_date(moment.date())} เวลา {moment:%H:%M} น. {city}".strip()
 
 
 def ranges(numbers):
@@ -68,7 +81,7 @@ class Citations:
                 "n": number,
                 "label": fact.label, "kind": KINDS[fact.kind], "period": thai_period(fact.period), "name": fact.source_name,
                 "url": fact.source_url if re.match(r"https?://", fact.source_url or "") else None,
-                "published": thai_date(fact.published_at.date()) if fact.published_at else None, "moment": MOMENTS.get(fact.moment, ""),
+                "published": thai_date(fact.published_at.date()) if fact.published_at else None, "moment": f"{PRICE[fact.price_type]} {price_time(fact.price_time)}" if fact.price_type else MOMENTS.get(fact.moment, ""), "caveat": fact.caveat,
                 "formula": fact.formula, "inputs": [{"name": f.source_name, "label": f.label, "url": f.source_url} for f in self.roots(fact).values()], "conflict": fact.status == "conflict",
                 "also": [e["source"] for e in fact.evidence if e["agrees"] == "yes" and e["trusted"] and e["source"] != fact.source_name],
             }

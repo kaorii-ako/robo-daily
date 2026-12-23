@@ -3,7 +3,7 @@ from datetime import datetime, time, timedelta
 import yfinance
 
 from rw.config import load
-from rw.sources.base import Observation, Result, SourceUnavailable
+from rw.sources.base import Observation, Result, SourceUnavailable, now
 
 
 def instruments():
@@ -36,6 +36,17 @@ def fill_last(history, ticker, market):
     if hasattr(at, "date") and at.date() == history.index[-1].date() and at.time() >= time.fromisoformat(load("instruments")["close_times"][market]):
         history.loc[history.index[-1], "Close"] = about["regularMarketPrice"]
     return history
+
+
+def closing(stamp, market):
+    hour = load("instruments")["close_times"][market]
+    return datetime.combine(stamp.date(), time.fromisoformat(hour), stamp.tzinfo).isoformat() if hasattr(stamp, "date") else f"{stamp}T{hour}:00+07:00"
+
+
+def kind(market, history):
+    if market == "ALWAYS":
+        return {"price_type": "delayed", "price_time": now().isoformat(timespec="seconds")}
+    return {"price_type": "official_close", "price_time": closing(history.index[-1], market)}
 
 
 def fetch_one(symbol, market):
@@ -84,6 +95,7 @@ def fetch(until):
                 source="yfinance",
                 url=page(symbol),
                 previous=repr(round(previous, 4)) if previous else None,
+                **kind(spec["market"], history),
             )
         )
         if len(days) == 1:
@@ -95,7 +107,7 @@ def fetch(until):
             continue
         result.points.append({"series": f"px.{symbol}", "day": thai_days[-1], "value": previous, "volume": None})
         result.observations.append(
-            Observation(f"px.{symbol}", label, repr(round(previous, 4)), spec["unit"], thai_days[-1], "yfinance", page(symbol))
+            Observation(f"px.{symbol}", label, repr(round(previous, 4)), spec["unit"], thai_days[-1], "yfinance", page(symbol), price_type="official_close", price_time=closing(thai_days[-1], "BK"))
         )
         result.gaps.append(f"Yahoo Finance: {label} มีเพียงราคาปิดล่าสุด ยังคำนวณการเปลี่ยนแปลงและวาดกราฟไม่ได้")
     if not result.observations:

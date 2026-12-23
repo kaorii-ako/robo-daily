@@ -1,3 +1,4 @@
+import re
 from datetime import date, timedelta
 from urllib.parse import urlparse
 
@@ -6,14 +7,16 @@ from sqlalchemy import select
 from rw import checks, verify
 from rw.accounts import now, record, stamp
 from rw.config import load, settings, today
-from rw.db import ExpertView, Source
+from rw.db import MEASURES, ExpertView, Source
 from rw.facts import source_for, thai_date
 from rw.groups import group, groups
 from rw.sources.csv_import import read
 
 HORIZON = {"0-3m": "ไม่เกิน 3 เดือน", "3-12m": "3 ถึง 12 เดือน", "1-3y": "1 ถึง 3 ปี", "3-5y": "3 ถึง 5 ปี", "10y": "10 ปี"}
 STANCE = {"positive": "มองบวก", "neutral": "มองเป็นกลาง", "cautious": "มองอย่างระวัง"}
-FIELDS = ("firm", "unit", "author", "node", "stance", "horizon", "summary_th", "published_at")
+FIELDS = ("firm", "unit", "author", "node", "stance", "horizon", "summary_th", "published_at", "measure", "forecast", "forecast_period")
+RULE = "กฎต้นแบบภายใน: หน้าสาธารณะของบริษัทเอง"
+MEASURE = {"price_level": "ระดับดัชนี", "price_gain": "ราคาเพิ่มขึ้น ไม่รวมปันผล", "total_return": "ผลตอบแทนรวมปันผล", "growth": "อัตราเติบโต"}
 NEEDED = {"firm": "บริษัท", "unit": "หน่วยงานที่แน่ชัด", "published_at": "วันที่", "horizon": "ช่วงเวลา", "summary_th": "สรุปของเรา", "source_url": "ลิงก์", "title": "ชื่อเรื่อง"}
 NONE_FOUND = "ยังไม่พบมุมมองที่ต่างออกไปจากแหล่งที่ตรวจ"
 HELD_BACK = "มีมุมมองที่ต่างออกไป แต่ยังไม่ได้รับอนุญาตให้แสดงในหน้านี้"
@@ -42,6 +45,8 @@ def problems(row):
             found.append("E401: วันที่ของมุมมองอยู่ในอนาคต")
     except ValueError:
         found.append("E401: วันที่ต้องเป็นรูปแบบ ปี-เดือน-วัน")
+    if row.get("forecast") and (row.get("measure") not in MEASURES or not row.get("forecast_period") or not re.fullmatch(r"-?[\d,.]+", row["forecast"])):
+        found.append("E401: ตัวเลขคาดการณ์ต้องระบุว่าวัดอะไร และถึงเมื่อใด")
     if row["horizon"] not in HORIZON or row["stance"] not in STANCE or row["node"] not in groups():
         found.append("E401: ช่วงเวลา ทิศทาง หรือกลุ่มไม่ถูกต้อง")
     owner = page_owner(row["source_url"])
@@ -64,15 +69,26 @@ def add(db, row, actor):
     view = db.scalar(select(ExpertView).where(*same)) or ExpertView()
     source = source_for(db, row["source_name"] or row["firm"], row["source_url"], stamp(now()), None, title=row["title"])
     values = {key: row.get(key) or None for key in FIELDS} | {"source_id": source.id, "still_current": row.get("still_current") in ("1", "yes", "on")}
-    if all(getattr(view, key) == value for key, value in values.items()):
+    if view.id and all(getattr(view, key) == value for key, value in values.items()):
+        apply_rule(db, view)
+        db.commit()
         return view, False
     for key, value in values.items():
         setattr(view, key, value)
-    view.retail_status, view.cleared_by, view.cleared_at = "team_only", None, None
+    if view.cleared_by is None or view.retail_status == "cleared":
+        view.retail_status, view.cleared_by, view.cleared_at = "team_only", None, None
     db.add(view)
+    db.flush()
+    apply_rule(db, view)
     record(db, actor, "expert_view_saved", firm=row["firm"], unit=row["unit"], node=row["node"], published_at=row["published_at"])
     db.commit()
     return view, True
+
+
+def apply_rule(db, view):
+    if settings()["experts"]["show_own_pages"] and view.cleared_by is None and (view.author or view.firm) and original(db, view):
+        view.retail_status, view.cleared_by, view.cleared_at = "cleared", RULE, stamp(now())
+        record(db, "system", "expert_view_shown_by_rule", view=view.id, firm=view.firm, unit=view.unit)
 
 
 def load_file(db):
@@ -97,7 +113,7 @@ def original(db, view):
 def set_cleared(db, view, user, cleared):
     if cleared and (not original(db, view) or problems(as_row(db, view))):
         raise Refused("E401: เปิดให้ผู้อ่านทั่วไปได้เฉพาะมุมมองที่ตรวจกับหน้าของบริษัทเองแล้ว")
-    view.retail_status, view.cleared_by, view.cleared_at = ("cleared", user["name"], stamp(now())) if cleared else ("team_only", None, None)
+    view.retail_status, view.cleared_by, view.cleared_at = ("cleared" if cleared else "team_only", user["name"], stamp(now()))
     record(db, user["name"], "expert_view_cleared" if cleared else "expert_view_withdrawn", view=view.id, firm=view.firm, unit=view.unit)
     db.commit()
 
@@ -108,6 +124,23 @@ def current(db, day, cleared=True):
         newest.setdefault((view.firm, view.unit, view.node, view.horizon), view)
     limit = str(day - timedelta(days=settings()["experts"]["hide_after_days"]))
     return [v for v in newest.values() if (v.retail_status == "cleared" or not cleared) and (v.published_at >= limit or v.still_current)]
+
+
+def why_hidden(db, view, day):
+    if not original(db, view):
+        return "อ้างจากข่าวเท่านั้น ยังไม่ได้อ่านหน้าของบริษัทเอง"
+    if view.retail_status != "cleared":
+        return f"{view.cleared_by} ถอนไว้" if view.cleared_by else "ยังไม่มีผู้ตรวจเปิดให้"
+    old = str(day - timedelta(days=settings()["experts"]["hide_after_days"]))
+    return None if view.published_at >= old or view.still_current else f"เก่ากว่า {settings()['experts']['hide_after_days']} วัน และบริษัทไม่ได้ยืนยันว่ายังเป็นมุมมองปัจจุบัน"
+
+
+def team_only(db, nodes, day):
+    return [describe(db, v) | {"why": why} for v in db.scalars(select(ExpertView).where(ExpertView.node.in_(nodes), ExpertView.published_at <= str(day)).order_by(ExpertView.published_at.desc())) if (why := why_hidden(db, v, day))]
+
+
+def comparable(a, b):
+    return bool(a.forecast and b.forecast) and (a.node, a.measure, a.forecast_period) == (b.node, b.measure, b.forecast_period)
 
 
 def pair(view, others):
@@ -147,5 +180,6 @@ def describe(db, view):
     return {
         "id": view.id, "name": view.author or view.unit, "firm": view.firm, "unit": view.unit, "date": thai_date(date.fromisoformat(view.published_at)), "horizon": HORIZON[view.horizon],
         "stance": STANCE[view.stance], "group": group(view.node)["name_th"], "summary": view.summary_th, "url": source.url, "title": source.title, "press": None if original(db, view) else source.publisher,
-        "changed": STANCE[before.stance] if before and before.stance != view.stance else None, "cleared_by": view.cleared_by, "cleared": view.retail_status == "cleared", "problems": problems(as_row(db, view)),
+        "changed": STANCE[before.stance] if before and before.stance != view.stance else None, "cleared_by": view.cleared_by, "cleared": view.retail_status == "cleared", "problems": problems(as_row(db, view)), "why": why_hidden(db, view, today()),
+        "forecast": f"{MEASURE[view.measure]} {view.forecast} {view.forecast_period}" if view.forecast else None,
     }

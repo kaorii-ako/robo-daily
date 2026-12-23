@@ -1,6 +1,6 @@
 import xml.etree.ElementTree as ET
 
-from rw.sources.base import Observation, Result, SourceUnavailable, get
+from rw.sources.base import Observation, Result, SourceUnavailable, clock, get
 
 BASE = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
 PAGE = f"{BASE}/TextView?type=daily_treasury_yield_curve&field_tdr_date_value_month="
@@ -37,6 +37,8 @@ def fetch(until):
                 source="treasury",
                 url=PAGE + last["NEW_DATE"][:7].replace("-", ""),
                 previous=previous[name],
+                price_type="official_close",
+                price_time=clock(last["NEW_DATE"][:10], "ust"),
             )
         )
         result.points += [

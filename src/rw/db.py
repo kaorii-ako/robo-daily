@@ -14,7 +14,10 @@ FACT_STATUSES = ("confirmed", "single_source", "conflict", "unverified")
 STATUSES = ("draft", "reviewed", "approved", "published")
 STORY_KINDS = ("equity_th", "equity_us", "fund", "theme")
 AUDIENCES = ("retail", "institutional")
-VERSION = 3
+VERSION = 4
+PRICE_TYPES = ("settlement", "official_close", "reference", "delayed", "live")
+FINAL = ("settlement", "official_close", "reference")
+MEASURES = ("price_level", "price_gain", "total_return", "growth")
 LEGAL = ("proposed", "passed_one", "passed", "signed", "in_force", "not_applicable", "reversed", "failed")
 OUTCOMES = ("not_applicable", "pending", "signed", "unsigned_law", "vetoed", "overridden", "died_unsigned")
 DIRECTIONS = ("negative", "positive", "unclear")
@@ -22,7 +25,7 @@ CONFIDENCE = ("low", "medium", "high")
 WARNINGS = ("none", "watch", "caution", "elevated")
 HORIZONS = ("3-12m", "1-3y")
 STATES = ("open", "superseded", "closed")
-ITEMS = ("event", "text", "day", "group")
+ITEMS = ("event", "text", "day", "group", "week", "video")
 ROLES = ("viewer", "reviewer", "admin")
 
 
@@ -102,6 +105,8 @@ class Fact(Base):
         CheckConstraint("kind NOT IN ('observed','reported') OR source_url IS NOT NULL", name="source_url_required"),
         CheckConstraint("kind != 'reported' OR published_at IS NOT NULL", name="published_at_required"),
         CheckConstraint("kind NOT IN ('calculated','hypothetical') OR formula IS NOT NULL", name="formula_required"),
+        one_of("price_type", PRICE_TYPES),
+        CheckConstraint("price_type IS NULL OR length(trim(price_time)) > 0", name="price_time_required"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     snapshot_id: Mapped[int | None] = mapped_column(ForeignKey("snapshot.id"), index=True)
@@ -129,6 +134,10 @@ class Fact(Base):
     section: Mapped[str] = mapped_column(default="")
     notes: Mapped[list] = mapped_column(default=list)
     evidence: Mapped[list] = mapped_column(default=list)
+    price_type: Mapped[str | None]
+    price_time: Mapped[str | None]
+    change: Mapped[str | None]
+    caveat: Mapped[str | None]
 
     @validates("value")
     def _value(self, _, value):
@@ -352,7 +361,7 @@ class Warning(Base):
 
 class ExpertView(Base):
     __tablename__ = "expert_view"
-    __table_args__ = (one_of("stance", ("positive", "neutral", "cautious")), one_of("retail_status", ("cleared", "team_only")), CheckConstraint("retail_status != 'cleared' OR cleared_by IS NOT NULL", name="clearing_person_required"))
+    __table_args__ = (one_of("stance", ("positive", "neutral", "cautious")), one_of("measure", MEASURES), CheckConstraint("forecast IS NULL OR (measure IS NOT NULL AND forecast_period IS NOT NULL)", name="forecast_needs_measure"), one_of("retail_status", ("cleared", "team_only")), CheckConstraint("retail_status != 'cleared' OR cleared_by IS NOT NULL", name="clearing_person_required"))
     id: Mapped[int] = mapped_column(primary_key=True)
     firm: Mapped[str]
     unit: Mapped[str]
@@ -367,6 +376,9 @@ class ExpertView(Base):
     still_current: Mapped[bool] = mapped_column(default=False)
     cleared_by: Mapped[str | None]
     cleared_at: Mapped[str | None]
+    measure: Mapped[str | None]
+    forecast: Mapped[str | None]
+    forecast_period: Mapped[str | None]
 
 
 class Day(Base):
@@ -447,6 +459,129 @@ class Approval(Base):
     content_hash: Mapped[str]
 
 
+class Published(Base):
+    __tablename__ = "published"
+    __table_args__ = (one_of("item_type", ITEMS), UniqueConstraint("item_type", "item", "version"), CheckConstraint("version = 1 OR (supersedes_id IS NOT NULL AND length(trim(note_th)) > 0)", name="correction_note_required"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    item_type: Mapped[str]
+    item: Mapped[str]
+    version: Mapped[int]
+    title_th: Mapped[str]
+    bodies_json: Mapped[dict]
+    facts_json: Mapped[list]
+    detail_json: Mapped[dict]
+    content_hash: Mapped[str]
+    approval_id: Mapped[int] = mapped_column(ForeignKey("approval.id"))
+    published_at: Mapped[str]
+    note_th: Mapped[str | None]
+    supersedes_id: Mapped[int | None] = mapped_column(ForeignKey("published.id"))
+
+
+class MechanismCheck(Base):
+    __tablename__ = "mechanism_check"
+    __table_args__ = (one_of("happened", ("yes", "no", "unclear")),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[int] = mapped_column(ForeignKey("claim.id"), index=True)
+    happened: Mapped[str]
+    note_th: Mapped[str]
+    checked_by: Mapped[str]
+    checked_at: Mapped[str]
+
+
+class PastSet(Base):
+    __tablename__ = "past_set"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(unique=True)
+    title_th: Mapped[str]
+    rule_json: Mapped[dict]
+    saved_at: Mapped[str]
+
+
+class PastCase(Base):
+    __tablename__ = "past_case"
+    __table_args__ = (UniqueConstraint("set_id", "key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    set_id: Mapped[int] = mapped_column(ForeignKey("past_set.id"))
+    key: Mapped[str]
+    name_th: Mapped[str]
+    public_at: Mapped[str]
+    source_id: Mapped[int] = mapped_column(ForeignKey("source.id"))
+    alongside_th: Mapped[str] = mapped_column(default="")
+    removed_reason: Mapped[str | None]
+    removed_by: Mapped[str | None]
+
+
+class PastReturn(Base):
+    __tablename__ = "past_return"
+    case_id: Mapped[int] = mapped_column(ForeignKey("past_case.id"), primary_key=True)
+    node: Mapped[str] = mapped_column(primary_key=True)
+    days: Mapped[int] = mapped_column(primary_key=True)
+    starts_on: Mapped[str]
+    ends_on: Mapped[str]
+    node_return: Mapped[float]
+    benchmark: Mapped[str | None]
+    benchmark_return: Mapped[float | None]
+    computed_at: Mapped[str]
+
+
+class Trend(Base):
+    __tablename__ = "trend"
+    node: Mapped[str] = mapped_column(primary_key=True)
+    week: Mapped[str] = mapped_column(primary_key=True)
+    state: Mapped[str]
+    detail_json: Mapped[dict]
+    computed_at: Mapped[str]
+
+
+class TrendTest(Base):
+    __tablename__ = "trend_test"
+    __table_args__ = (UniqueConstraint("settings_hash"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    settings_hash: Mapped[str]
+    settings_json: Mapped[dict]
+    split_on: Mapped[str]
+    result_json: Mapped[dict]
+    made_at: Mapped[str]
+
+
+class Run(Base):
+    __tablename__ = "run"
+    __table_args__ = (one_of("state", ("running", "done", "short", "failed")),)
+    id: Mapped[str] = mapped_column(primary_key=True)
+    started_at: Mapped[str]
+    finished_at: Mapped[str | None]
+    state: Mapped[str]
+    problems: Mapped[list] = mapped_column(default=list)
+
+
+class Stage(Base):
+    __tablename__ = "stage"
+    __table_args__ = (one_of("state", ("running", "done", "failed", "skipped")),)
+    run_id: Mapped[str] = mapped_column(ForeignKey("run.id"), primary_key=True)
+    name: Mapped[str] = mapped_column(primary_key=True)
+    input_hash: Mapped[str] = mapped_column(primary_key=True)
+    state: Mapped[str]
+    started_at: Mapped[str]
+    seconds: Mapped[float | None]
+    model: Mapped[str | None]
+    detail: Mapped[dict] = mapped_column(default=dict)
+
+
+class ModelCall(Base):
+    __tablename__ = "model_call"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[str] = mapped_column(index=True)
+    task: Mapped[str]
+    provider: Mapped[str]
+    model: Mapped[str]
+    prompt_version: Mapped[str]
+    input_hash: Mapped[str]
+    output: Mapped[str] = mapped_column(default="")
+    error: Mapped[str | None]
+    seconds: Mapped[float]
+    at: Mapped[str]
+
+
 class Audit(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -456,13 +591,20 @@ class Audit(Base):
     detail: Mapped[dict] = mapped_column(default=dict)
 
 
-LOCKED = {"claim": "NEW.id = id", "claim_result": "NEW.claim_id = claim_id AND NEW.weeks = weeks", "audit_log": "NEW.id = id", "approval": "NEW.id = id"}
+LOCKED = {"claim": "NEW.id = id", "claim_result": "NEW.claim_id = claim_id AND NEW.weeks = weeks", "audit_log": "NEW.id = id", "approval": "NEW.id = id", "published": "NEW.id = id", "mechanism_check": "NEW.id = id", "past_set": "NEW.id = id OR NEW.key = key", "past_return": "NEW.case_id = case_id AND NEW.node = node AND NEW.days = days", "trend_test": "NEW.id = id OR NEW.settings_hash = settings_hash", "model_call": "NEW.id = id"}
 for table, same in LOCKED.items():
     for action, moment in (("insert", "BEFORE INSERT"), ("update", "BEFORE UPDATE"), ("delete", "BEFORE DELETE")):
         when = f"WHEN EXISTS (SELECT 1 FROM {table} WHERE {same}) " if action == "insert" else ""
         event.listen(Base.metadata, "after_create", DDL(
             f"CREATE TRIGGER IF NOT EXISTS {table}_no_{action} {moment} ON {table} {when}BEGIN SELECT RAISE(ABORT, 'published records in {table} cannot change'); END"
         ))
+
+
+SEEN = "EXISTS (SELECT 1 FROM past_return JOIN past_case ON past_case.id = past_return.case_id WHERE past_case.set_id = {row}.set_id)"
+for action, row in (("INSERT", "NEW"), ("UPDATE", "OLD"), ("DELETE", "OLD")):
+    event.listen(Base.metadata, "after_create", DDL(
+        f"CREATE TRIGGER IF NOT EXISTS past_case_fixed_{action.lower()} BEFORE {action} ON past_case WHEN {SEEN.format(row=row)} BEGIN SELECT RAISE(ABORT, 'cases cannot change after returns were calculated'); END"
+    ))
 
 
 class NeedsMigration(Exception):

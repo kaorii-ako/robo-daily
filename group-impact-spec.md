@@ -78,9 +78,10 @@ groups:
 
 ### Measured exposure
 
-- `exposure_measured` is true for a group only when company data covers at least 60% of the proxy's weight. The 60% is a starting value for the investment team to review (`impact.min_coverage`).
+- `exposure_measured` is true for a group only when the companies included in the average cover at least 60% of the proxy's weight. Companies shown apart, such as ASML, never help a group pass. The 60% is a starting value for the investment team to review (`impact.min_coverage`).
 - Report the weighted China share as "average of the companies we have data for, X% of the fund". It is not a maximum for the whole group, because the rest is unknown.
-- Keep two China shares apart: share of total sales, and share of system sales. ASML reports only the second for a single quarter. It counts for coverage, but it never enters the average, and the page says which one it is.
+- Keep two China shares apart: share of total sales, and share of system sales. ASML reports only the second for a single quarter. It is shown apart. It does not enter the average and does not count towards the 60%.
+- A figure that comes from news and has not been checked in the company's filing carries a `caveat`, shown next to the number: "รายงานโดยสื่อ ยังไม่ได้ตรวจกับเอกสารของบริษัท". ASML's 23% keeps it until the owner confirms the figure.
 - A sub-group has its own link and its own exposure. Never use it for the parent group.
 - Label the period of every sales figure, such as a quarter or a full year.
 - No fund tracks chip equipment alone, so its proxy is a weighted basket of the SMH members listed above.
@@ -140,6 +141,10 @@ CREATE TABLE fact (
   section VARCHAR NOT NULL, 
   notes JSON NOT NULL, 
   evidence JSON NOT NULL, 
+  price_type VARCHAR, 
+  price_time VARCHAR, 
+  change VARCHAR, 
+  caveat VARCHAR, 
   PRIMARY KEY (id), 
   UNIQUE (snapshot_id, ref), 
   CONSTRAINT kind_allowed CHECK (kind IN ('observed', 'reported', 'calculated', 'hypothetical', 'briefing')), 
@@ -148,6 +153,8 @@ CREATE TABLE fact (
   CONSTRAINT source_url_required CHECK (kind NOT IN ('observed','reported') OR source_url IS NOT NULL), 
   CONSTRAINT published_at_required CHECK (kind != 'reported' OR published_at IS NOT NULL), 
   CONSTRAINT formula_required CHECK (kind NOT IN ('calculated','hypothetical') OR formula IS NOT NULL), 
+  CONSTRAINT price_type_allowed CHECK (price_type IN ('settlement', 'official_close', 'reference', 'delayed', 'live')), 
+  CONSTRAINT price_time_required CHECK (price_type IS NULL OR length(trim(price_time)) > 0), 
   FOREIGN KEY(snapshot_id) REFERENCES snapshot (id)
 );
 CREATE TABLE fact_source (
@@ -321,8 +328,13 @@ CREATE TABLE expert_view (
   still_current BOOLEAN NOT NULL, 
   cleared_by VARCHAR, 
   cleared_at VARCHAR, 
+  measure VARCHAR, 
+  forecast VARCHAR, 
+  forecast_period VARCHAR, 
   PRIMARY KEY (id), 
   CONSTRAINT stance_allowed CHECK (stance IN ('positive', 'neutral', 'cautious')), 
+  CONSTRAINT measure_allowed CHECK (measure IN ('price_level', 'price_gain', 'total_return', 'growth')), 
+  CONSTRAINT forecast_needs_measure CHECK (forecast IS NULL OR (measure IS NOT NULL AND forecast_period IS NOT NULL)), 
   CONSTRAINT retail_status_allowed CHECK (retail_status IN ('cleared', 'team_only')), 
   CONSTRAINT clearing_person_required CHECK (retail_status != 'cleared' OR cleared_by IS NOT NULL), 
   FOREIGN KEY(source_id) REFERENCES source (id)
@@ -406,7 +418,7 @@ CREATE TABLE approval (
   approved_at VARCHAR NOT NULL, 
   content_hash VARCHAR NOT NULL, 
   PRIMARY KEY (id), 
-  CONSTRAINT item_type_allowed CHECK (item_type IN ('event', 'text', 'day', 'group')), 
+  CONSTRAINT item_type_allowed CHECK (item_type IN ('event', 'text', 'day', 'group', 'week', 'video')), 
   CONSTRAINT label_required CHECK (length(trim(label)) > 0), 
   FOREIGN KEY(user_id) REFERENCES user (id)
 );
@@ -418,6 +430,129 @@ CREATE TABLE audit_log (
   detail JSON NOT NULL, 
   PRIMARY KEY (id)
 );
+CREATE TABLE model_call (
+  id INTEGER NOT NULL, 
+  run_id VARCHAR NOT NULL, 
+  task VARCHAR NOT NULL, 
+  provider VARCHAR NOT NULL, 
+  model VARCHAR NOT NULL, 
+  prompt_version VARCHAR NOT NULL, 
+  input_hash VARCHAR NOT NULL, 
+  output VARCHAR NOT NULL, 
+  error VARCHAR, 
+  seconds DOUBLE NOT NULL, 
+  at VARCHAR NOT NULL, 
+  PRIMARY KEY (id)
+);
+CREATE TABLE past_set (
+  id INTEGER NOT NULL, 
+  "key" VARCHAR NOT NULL, 
+  title_th VARCHAR NOT NULL, 
+  rule_json JSON NOT NULL, 
+  saved_at VARCHAR NOT NULL, 
+  PRIMARY KEY (id), 
+  UNIQUE ("key")
+);
+CREATE TABLE run (
+  id VARCHAR NOT NULL, 
+  started_at VARCHAR NOT NULL, 
+  finished_at VARCHAR, 
+  state VARCHAR NOT NULL, 
+  problems JSON NOT NULL, 
+  PRIMARY KEY (id), 
+  CONSTRAINT state_allowed CHECK (state IN ('running', 'done', 'short', 'failed'))
+);
+CREATE TABLE trend (
+  node VARCHAR NOT NULL, 
+  week VARCHAR NOT NULL, 
+  state VARCHAR NOT NULL, 
+  detail_json JSON NOT NULL, 
+  computed_at VARCHAR NOT NULL, 
+  PRIMARY KEY (node, week)
+);
+CREATE TABLE trend_test (
+  id INTEGER NOT NULL, 
+  settings_hash VARCHAR NOT NULL, 
+  settings_json JSON NOT NULL, 
+  split_on VARCHAR NOT NULL, 
+  result_json JSON NOT NULL, 
+  made_at VARCHAR NOT NULL, 
+  PRIMARY KEY (id), 
+  UNIQUE (settings_hash)
+);
+CREATE TABLE past_case (
+  id INTEGER NOT NULL, 
+  set_id INTEGER NOT NULL, 
+  "key" VARCHAR NOT NULL, 
+  name_th VARCHAR NOT NULL, 
+  public_at VARCHAR NOT NULL, 
+  source_id INTEGER NOT NULL, 
+  alongside_th VARCHAR NOT NULL, 
+  removed_reason VARCHAR, 
+  removed_by VARCHAR, 
+  PRIMARY KEY (id), 
+  UNIQUE (set_id, "key"), 
+  FOREIGN KEY(set_id) REFERENCES past_set (id), 
+  FOREIGN KEY(source_id) REFERENCES source (id)
+);
+CREATE TABLE stage (
+  run_id VARCHAR NOT NULL, 
+  name VARCHAR NOT NULL, 
+  input_hash VARCHAR NOT NULL, 
+  state VARCHAR NOT NULL, 
+  started_at VARCHAR NOT NULL, 
+  seconds DOUBLE, 
+  model VARCHAR, 
+  detail JSON NOT NULL, 
+  PRIMARY KEY (run_id, name, input_hash), 
+  CONSTRAINT state_allowed CHECK (state IN ('running', 'done', 'failed', 'skipped')), 
+  FOREIGN KEY(run_id) REFERENCES run (id)
+);
+CREATE TABLE past_return (
+  case_id INTEGER NOT NULL, 
+  node VARCHAR NOT NULL, 
+  days INTEGER NOT NULL, 
+  starts_on VARCHAR NOT NULL, 
+  ends_on VARCHAR NOT NULL, 
+  node_return DOUBLE NOT NULL, 
+  benchmark VARCHAR, 
+  benchmark_return DOUBLE, 
+  computed_at VARCHAR NOT NULL, 
+  PRIMARY KEY (case_id, node, days), 
+  FOREIGN KEY(case_id) REFERENCES past_case (id)
+);
+CREATE TABLE published (
+  id INTEGER NOT NULL, 
+  item_type VARCHAR NOT NULL, 
+  item VARCHAR NOT NULL, 
+  version INTEGER NOT NULL, 
+  title_th VARCHAR NOT NULL, 
+  bodies_json JSON NOT NULL, 
+  facts_json JSON NOT NULL, 
+  detail_json JSON NOT NULL, 
+  content_hash VARCHAR NOT NULL, 
+  approval_id INTEGER NOT NULL, 
+  published_at VARCHAR NOT NULL, 
+  note_th VARCHAR, 
+  supersedes_id INTEGER, 
+  PRIMARY KEY (id), 
+  CONSTRAINT item_type_allowed CHECK (item_type IN ('event', 'text', 'day', 'group', 'week', 'video')), 
+  UNIQUE (item_type, item, version), 
+  CONSTRAINT correction_note_required CHECK (version = 1 OR (supersedes_id IS NOT NULL AND length(trim(note_th)) > 0)), 
+  FOREIGN KEY(approval_id) REFERENCES approval (id), 
+  FOREIGN KEY(supersedes_id) REFERENCES published (id)
+);
+CREATE TABLE mechanism_check (
+  id INTEGER NOT NULL, 
+  claim_id INTEGER NOT NULL, 
+  happened VARCHAR NOT NULL, 
+  note_th VARCHAR NOT NULL, 
+  checked_by VARCHAR NOT NULL, 
+  checked_at VARCHAR NOT NULL, 
+  PRIMARY KEY (id), 
+  CONSTRAINT happened_allowed CHECK (happened IN ('yes', 'no', 'unclear')), 
+  FOREIGN KEY(claim_id) REFERENCES claim (id)
+);
 ```
 
 - `fact_input` links a calculated fact to the facts it was made from. A fact with no source and no sourced inputs is blocked from every page.
@@ -426,11 +561,12 @@ CREATE TABLE audit_log (
 - `fact` keeps the exact text of each value and its `value_type`. SQLite fills `value_text`, `value_number` and `value_date` from it.
 - `chain_link.inputs_json` stores the exact inputs given to `impact_rules.py`, the points and the level before any cap.
 - `claim.chain_json` holds a full copy of the chain. `approval` holds user, time, content hash and label.
-- Runs, past events and the claim checker get their tables in step 4.
+- `published` holds the frozen copy of every page that went out: the text of each version, the facts it used and a dated correction note.
+- `fact.price_type` is `settlement`, `official_close`, `reference`, `delayed` or `live`, and `price_time` holds the time with its zone. `fact.change` holds the change a source reported.
 
 ### Records that cannot change
 
-`claim`, `claim_result`, `approval` and `audit_log` can only be added to. Each has three triggers, for example:
+`published`, `claim`, `claim_result`, `mechanism_check`, `past_set`, `past_return`, `trend_test`, `model_call`, `approval` and `audit_log` can only be added to. A `past_case` cannot change once its set has returns. Each has three triggers, for example:
 
 ```sql
 CREATE TRIGGER claim_no_insert BEFORE INSERT ON claim WHEN EXISTS (SELECT 1 FROM claim WHERE NEW.id = id)
@@ -458,6 +594,9 @@ A correction creates a new claim that points to the old one through `supersedes_
 - Two outlets repeating the same agency story count as one source. Compare the credited agency, `owner_group` and text similarity. Two outlets quoting the same company or person also count as one. Outlets with the same owner count as one.
 - Each tier 1 fact stores the words it rests on. Loading fails if those words are not in the saved file or do not state the stored value. When a value needs interpretation, such as a time zone, the fact file explains it.
 - Mark a conflict when sources give different values for the same item, date and unit beyond rounding. Prefer tier 1, but show the conflict to the reviewer.
+- Store the price type and time of every market figure. The daily table shows only settlement prices, official closes and official reference rates. A delayed or live price hides the row.
+- For every market, previous close + change must equal the close within 0.015. If not, hide the row and tell the reviewer. When no source reports the change, the reviewer sees that the check proves nothing for that row.
+- Second sources: FRED for the Nasdaq-100, the InfoQuest closing report for gold, oil, the S&P 500 and the SET, and the ECB reference rates for USD/THB. If a second source is missing, the reviewer sees "single source".
 - Two rules settle a market close. The official exchange beats news reports, and the previous close plus the change must equal the close. Hide the row only if neither settles it. A SET close can be typed into `imports/set_close.csv` with its link.
 - CNBC and NBC count as one source for now. Two outlets that repeat the same Reuters or AP report also count as one.
 - A bill passed by one chamber, passed by both, signed and in force are different facts. Set `legal_status` from a tier 1 source.
@@ -547,7 +686,7 @@ Example: with a 25% weight and an assumed 10% fall, the direct effect is 0.25 x 
 - Track the president's decision as one of four outcomes: signed, vetoed, became law unsigned, died unsigned. A veto that Congress overrides is stored as `overridden`.
 - The president has 10 days, not counting Sundays, after receiving the bill. If Congress has adjourned and prevents its return, an unsigned bill dies. Take the receipt date and the status of Congress from official records. Until both are recorded, say it is unclear. A press report can be shown as unconfirmed, but it cannot set the date.
 - Say that it is disputed whether short pro forma sessions stop a pocket veto.
-- Recheck the bill with `uv run rw recheck FOLDER` before every review, and show the time of the last check. A new approval is refused when the last check is older than 12 hours. A changed status hides the page at once.
+- Recheck the bill with `uv run rw recheck FOLDER` before every review, and show the time of the last check. A new approval is refused when the last check is older than 12 hours or the status changed. A page that is already published stays as it was, with a notice that new information arrived.
 - Until the bill is law, cap confidence at medium, store the condition, and start each effect with "หากกฎหมายมีผลบังคับใช้".
 - If the bill dies or is vetoed, close every open warning and store the reason. If Congress overrides the veto, open new warnings from a new calculation.
 - Each part of a law has its own start rule, date and status. Store them in `event_part` from the bill text. Before the bill is law, show the number of days and no calendar date. Afterwards, show the latest date for each rule. A part counts as in force only when it starts on its own or when its rule has been issued.
@@ -593,11 +732,13 @@ Every warning states what changed, affected groups, reason, confidence, time per
 
 - Follow the earlier "Big firm views" rules. Store the exact firm, unit, author, date and time period. `config/firms.yaml` lists each unit and its own pages, so a link to another unit is refused.
 - Enter views by hand on `/experts`, or in `imports/expert_views.csv` with `uv run rw experts`. Write the summary in our own words, at most 300 characters.
-- A view known only from a press report stays with the team. It can be cleared only after someone reads the firm's own page.
+- In this internal prototype, a view shows on reader pages when it comes from the firm's own public page, has a name or firm and a date, is in our own words and links to the original (`experts.show_own_pages`). The record says a rule showed it, not a person.
+- A view known only from a press report stays with the team. It can show only after someone reads the firm's own page. `/experts` gives the reason for each view that is held back.
+- A forecast needs what it measures (index level, price gain, total return or growth) and until when. Compare two forecasts only when both match. Never mix total return with price gain.
 - Group views by node and time period before comparing them. A 12-month view and a 10-year view do not disagree just because they differ.
 - Look for the opposing view on purpose with a second search. If none is found, show "ยังไม่พบมุมมองที่ต่างออกไปจากแหล่งที่ตรวจ". If one exists but may not be shown, say that instead.
 - Hide views older than 90 days from the retail page unless the firm still lists them as current.
-- `retail_status` starts as `team_only`. Only a named reviewer can change it.
+- A reviewer can withdraw any view. The rule never shows a withdrawn view again.
 - Expert views do not add confidence points unless they provide checkable evidence. Agreement alone is not evidence.
 
 ## 11. Group price trend
@@ -660,7 +801,7 @@ At most 10 requests per daily run, including retries. Planned use:
 | E301 | Text tells the reader to buy, sell, hold, switch, reduce or add |
 | E302 | A future effect is stated as certain |
 | E303 | A warning is missing its time period, condition, opposing reason or end condition, or stays open after the bill failed |
-| E401 | An expert view has no unit or date, or is not cleared for retail |
+| E401 | An expert view has no unit or date, its forecast does not say what it measures, or it is not cleared for retail |
 | E501 | The story depends only on a price move |
 | E601 | A published claim was changed, or a result used data from the wrong date |
 | E701 | There is no valid human approval for this exact content hash |
@@ -693,7 +834,8 @@ Read-only JSON: `/api/v1/events`, `/api/v1/groups/{id}`, `/api/v1/warnings`. Ret
 ## 16. Security and records
 
 - Individual accounts with roles: viewer, reviewer, admin. Use secure sessions, rate limits and CSRF protection.
-- Approval stores user, time and content hash of both page versions. Any edit cancels it.
+- Approval stores user, time and content hash of both page versions. An edit to a draft cancels it.
+- Publishing freezes the page with the facts and text it used. Readers always see the newest frozen version. If a fact was wrong, the team prepares a corrected version. Code writes the note by comparing the old and new facts, and approval adds the date. Old versions stay for the team at `/published/{id}`.
 - The owner approves tests. Store and show it as "ทดสอบการอนุมัติ ใช้ภายในเท่านั้น" (test approval, internal). Never call it a company or compliance approval.
 - Escape all fetched text. Allow only http and https, and block requests to private network addresses.
 - Keep keys in `.env` and out of logs. Keep an append-only audit log.
@@ -707,9 +849,9 @@ The saved files are in `fixtures/chip-law`. Official texts are stored in full or
 | Status | `passed`, outcome `pending`. No official record that the president received it. The page shows the time of the last check |
 | Status of Congress | Both chambers next meet on 24 December. No final adjournment found. The term ends on 3 January 2027 |
 | Prices | Context only. The House voted after US markets closed on 21 December, so that day's close does not include the vote |
-| Chip group exposure | Average China share 20.04% of total sales, for the companies we have data for (NVIDIA, KLA, Lam and Applied, 27.21% of SMH). With ASML the coverage is 32.24%, below 60%, so not measured |
-| Chip equipment exposure | Average China share 32.23% of total sales, for KLA, Lam and Applied, 67.42% of the sub-group. With ASML the coverage is 94.32%, so measured. Only Teradyne is missing |
-| ASML | 5.02% of SMH in the file of 21 December. China was 23% of system sales in Q3 2026. No checked source gives its Q3 share of total sales |
+| Chip group exposure | Average China share 20.04% of total sales, for the companies we have data for (NVIDIA, KLA, Lam and Applied, 27.21% of SMH). Below 60%, so not measured |
+| Chip equipment exposure | Average China share 32.23% of total sales, for KLA, Lam and Applied, 67.42% of the sub-group. Above 60%, so measured. ASML is shown apart and Teradyne is missing |
+| ASML | 5.02% of SMH in the file of 21 December. China was 23% of system sales in Q3 2026, as reported by news and not yet checked in the filing. No checked source gives its Q3 share of total sales |
 
 | Link | Primary | Independent tier 2 | Exposure | Contrary | Score | Confidence | Warning |
 |---|---|---|---|---|---|---|---|
@@ -737,9 +879,14 @@ The strongest evidence against the equipment link is in the bill itself. It exem
 
 1. Built: config, database, `impact_rules.py` and tests.
 2. Built and approved: chip bill from saved files, with facts, chains, warnings, event page, login and test approval.
-3. Built, waiting for review: the daily summary as home page (section 21), group pages and expert views.
-4. Start only after step 3 is approved. Past events, claim checking and weekly group trend with backtest.
-5. Automatic daily run, weekly summary and the 3-minute video.
+3. Built. The logic is approved (23 December). The visual design is not approved yet. The 3,300 character limit is accepted.
+4. Built: step 3A, fixes: published pages are frozen, exposure is decided by averaged companies only, price types, second price sources, expert views from the firm's own pages.
+5. Step 3B, a real day with several stories, made by the pipeline from free feeds.
+6. Step 4, past events (section 8), claims (section 12) and the weekly group trend with backtest (section 11).
+7. Step 5, one-command daily run, a schedule that stays off, the weekly summary and a silent test video.
+8. Step 6, final check from an empty folder, demo guide and questions for the company.
+
+On 23 December the owner asked for steps 3A to 6 in one go, with a stop only after step 6. This replaces the earlier review stops. Nothing is approved on the owner's behalf: real pages and videos stay "waiting for approval", and test approvals happen only in a separate test database. Choices made on the way are in `docs/review/decisions.md`.
 
 Done when an offline run produces the chip story, every validation code has a passing and a failing test, one approval publishes it privately, and the claim appears in the track record.
 

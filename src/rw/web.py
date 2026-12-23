@@ -15,10 +15,10 @@ from sqlalchemy import select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import HTMLResponse
 
-from rw import accounts, brief, charts, checks, daily, event_page, events, experts, group_page, recheck, snapshot, verify
+from rw import accounts, brief, charts, checks, daily, event_page, events, experts, group_page, publish, recheck, snapshot, verify
 from rw.cite import MOMENTS, Citations, ranges
 from rw.config import ROOT, load, settings, today
-from rw.db import Briefing, Event, ExpertView, NeedsMigration, PricePoint, Snapshot, Story, Text, session
+from rw.db import Briefing, Event, ExpertView, NeedsMigration, PricePoint, Published, Snapshot, Story, Text, session
 from rw.facts import PLACEHOLDER, EditionLocked, store, by_ref, display, edition_facts, show, thai_date, thai_period
 from rw.groups import groups
 from rw.write.story import SECTIONS
@@ -39,7 +39,7 @@ HEADERS = {
 
 
 STATUS_NAMES = {"confirmed": "ยืนยันแล้ว", "single_source": "แหล่งเดียว", "conflict": "ข้อมูลขัดแย้ง", "unverified": "ยังไม่ยืนยัน"}
-NOTE_NAMES = {"warning": "บรีฟเตือนไว้", "arithmetic": "บรีฟคำนวณเอง", "not_found": "บรีฟหาไม่พบ", "unclear_period": "ช่วงเวลาไม่ชัด"}
+NOTE_NAMES = {"warning": "บรีฟเตือนไว้", "arithmetic": "บรีฟคำนวณเอง", "not_found": "บรีฟหาไม่พบ", "unclear_period": "ช่วงเวลาไม่ชัด", "sum": "ราคาปิดก่อนหน้าบวกส่วนต่างไม่เท่ากับราคาปิด", "own_change": "ไม่มีแหล่งใดบอกส่วนต่าง จึงคำนวณจากราคาปิดสองวันเอง"}
 SECTION_NAMES = {
     "intro": "ภาพรวม", "moved": "สิ่งที่ขยับตลาด", "regional": "ตลาดภูมิภาค", "thailand": "ไทย", "macro": "เศรษฐกิจและธนาคารกลาง", "themes": "กลุ่มธุรกิจและธีม",
     "names": "หุ้นรายตัว", "commodities": "สินค้าโภคภัณฑ์ ค่าเงิน และคริปโต", "credit": "ตราสารหนี้", "flows": "กระแสเงินทุน", "calendar": "ปฏิทิน", "ideas": "ไอเดียการลงทุน", "think": "ประเด็นชวนคิด", "unknown": "ไม่รู้จักหัวข้อ",
@@ -140,11 +140,11 @@ async def logout(request: Request):
 @app.get("/")
 def home():
     with session() as db:
-        for day in db.scalars(select(Snapshot.edition_date).order_by(Snapshot.edition_date.desc()).limit(7)):
-            page = day_page(db, day)
-            if page:
-                return page
-    return stop(200, "ยังไม่มีสรุปข่าวที่ผ่านการอนุมัติ")
+        if is_reviewer():
+            day = db.scalar(select(Snapshot.edition_date).order_by(Snapshot.edition_date.desc()))
+            return day_page(db, day) if day else stop(200, "ยังไม่มีข้อมูล ให้รัน uv run rw collect ก่อน")
+        last = db.scalar(select(Published).where(Published.item_type == "day").order_by(Published.item.desc(), Published.version.desc()))
+        return frozen(db, last, "page") if last else stop(200, "ยังไม่มีสรุปข่าวที่ผ่านการอนุมัติ")
 
 
 def is_reviewer():
@@ -158,34 +158,58 @@ def build_day(db, day):
         raise HTTPException(404, str(error)) from error
 
 
+def frozen(db, row, audience, moving=False, old=False, checked=None):
+    if row is None:
+        raise HTTPException(404, "ยังไม่มีเนื้อหาที่ผ่านการอนุมัติ")
+    several = len(row.bodies_json) > 1
+    return simple(
+        "frozen.html", title=row.title_th, item_type=row.item_type, row=publish.describe(db, row), body=Markup(row.bodies_json[audience if several else "page"]), moving=moving, old=old, checked=checked,
+        switch=several, audience=audience, path=f"/published/{row.id}" if old else f"/events/{row.item}",
+    )
+
+
+def waiting_for(db, kind, item, content_hash, facts):
+    last = publish.latest(db, kind, item)
+    return {"versions": publish.versions(db, kind, item), "note": publish.note(last, facts) if last and last.content_hash != content_hash else None}
+
+
+@app.get("/published/{number}")
+def show_version(number: int, audience: Literal["retail", "institutional"] = "retail"):
+    with session() as db:
+        row = db.get(Published, number)
+        return frozen(db, row, audience, old=bool(row) and publish.latest(db, row.item_type, row.item).id != row.id)
+
+
 def day_page(db, day):
+    if not is_reviewer():
+        last = publish.latest(db, "day", day)
+        return frozen(db, last, "page", moving=bool(last) and bool(publish.corrections(last, build_day(db, day)["cited"])))
     built = build_day(db, day)
     approval = None if built["problems"] or built["waiting"] else event_page.approval(db, "day", daily.number(day), built["hash"])
-    if approval is None and not is_reviewer():
-        return None
     return simple(
         "daily.html", title="สรุปข่าวเช้านี้", body=Markup(built["body"]), draft=approval is None, problems=built["problems"] + built["waiting"] + built["stale"], approval=approval, gaps=built["snapshot"].gaps,
-        built=built if is_reviewer() else None, limit=settings()["daily"]["max_characters"], team=experts.featured(db, built["nodes"], day, cleared=False) if is_reviewer() else None,
+        built=built, limit=settings()["daily"]["max_characters"], team=experts.team_only(db, built["nodes"], day), history=waiting_for(db, "day", day, built["hash"], built["cited"]),
     )
 
 
 @app.get("/days/{day}")
 def show_day(day: date):
     with session() as db:
-        page = day_page(db, day)
-        if page is None:
-            raise HTTPException(404, "ยังไม่มีเนื้อหาที่ผ่านการอนุมัติ")
-        return page
+        return day_page(db, day)
 
 
-def sign(db, sent, kind, number, content_hash, problems, **detail):
+def sign(db, sent, kind, item, number, title, bodies, facts, content_hash, problems, detail=None, **audit):
     if problems:
         raise HTTPException(409, "ยังไม่ผ่านการตรวจ จึงอนุมัติไม่ได้")
     if sent.get("read") != "yes":
         raise HTTPException(409, "ต้องอ่านทุกบรรทัดและยืนยันก่อนอนุมัติ")
     if not hmac.compare_digest(sent.get("content_hash", "").encode(), content_hash.encode()):
         raise HTTPException(409, "เนื้อหาเปลี่ยนไปหลังจากที่เปิดหน้านี้ กรุณาอ่านใหม่ก่อนอนุมัติ")
-    event_page.approve(db, kind, number, USER.get(), content_hash, **detail)
+    last = publish.latest(db, kind, item)
+    if last and last.content_hash == content_hash:
+        raise HTTPException(409, "เนื้อหานี้เผยแพร่ไปแล้ว ไม่มีอะไรเปลี่ยน")
+    publish.publish(db, kind, item, number, title, bodies, facts, content_hash, USER.get(), detail, **audit)
+    db.commit()
 
 
 @app.post("/days/{day}/approve")
@@ -196,7 +220,8 @@ async def approve_day(day: date, request: Request):
         shown = daily.row(built)
         shown.snapshot_id, shown.event_ids, shown.left_out = built["snapshot"].id, [e.id for e in built["events"]], built["left_out"]
         db.add(shown)
-        sign(db, sent, "day", daily.number(day), built["hash"], built["problems"] + built["waiting"] + built["stale"], day=str(day), events=shown.event_ids, left_out=shown.left_out)
+        detail = {"events": [e.slug for e in built["events"]], "headline": built["headline"]}
+        sign(db, sent, "day", day, daily.number(day), "สรุปข่าวเช้านี้", {"page": built["body"]}, built["cited"], built["hash"], built["problems"] + built["waiting"] + built["stale"], detail, day=str(day), events=shown.event_ids, left_out=shown.left_out)
     return RedirectResponse(f"/days/{day}", 303)
 
 
@@ -224,10 +249,13 @@ def list_groups():
     rows = []
     with session() as db:
         for name, spec in groups().items():
+            if not is_reviewer():
+                last = publish.latest(db, "group", name)
+                rows += [{"id": name, "name": spec["name_th"], "now": last.detail_json["now"], "note": ""}] if last else []
+                continue
             built = group_body(db, name)
             done = not built["problems"] and event_page.approval(db, "group", 0, built["hash"])
-            if done or is_reviewer():
-                rows.append({"id": name, "name": spec["name_th"], "now": built["now"], "note": "" if done else "ฉบับร่าง" if built["events"] else "ยังไม่มีเหตุการณ์"})
+            rows.append({"id": name, "name": spec["name_th"], "now": built["now"], "note": "" if done else "ฉบับร่าง" if built["events"] else "ยังไม่มีเหตุการณ์"})
     return simple("groups.html", title="กลุ่มที่เราติดตาม", rows=sorted(rows, key=lambda r: not r["now"]))
 
 
@@ -237,13 +265,14 @@ def show_group(name: str):
         raise HTTPException(404, "ไม่พบกลุ่มนี้")
     with session() as db:
         built = group_body(db, name)
+        if not is_reviewer():
+            last = publish.latest(db, "group", name)
+            return frozen(db, last, "page", moving=bool(last) and (bool(publish.corrections(last, built["cited"])) or any(recheck.changed(db, e) for e in built["events"])))
         approval = None if built["problems"] else event_page.approval(db, "group", 0, built["hash"])
-        if approval is None and not is_reviewer():
-            raise HTTPException(404, "ยังไม่มีเนื้อหาที่ผ่านการอนุมัติ")
         spec = groups()[name].get("funds") or {}
         return simple(
-            "group.html", title=groups()[name]["name_th"], group=name, body=Markup(built["body"]), draft=approval is None, problems=built["problems"] + built["stale"], approval=approval, reviewer=is_reviewer(), content_hash=built["hash"],
-            unchecked=spec.get("url") if not spec.get("checked_on") else None, team=experts.for_group(db, name, today(), cleared=False) if is_reviewer() else None,
+            "group.html", title=groups()[name]["name_th"], group=name, body=Markup(built["body"]), draft=approval is None, problems=built["problems"] + built["stale"], approval=approval, content_hash=built["hash"],
+            unchecked=spec.get("url") if not spec.get("checked_on") else None, team=experts.team_only(db, {name}, today()), history=waiting_for(db, "group", name, built["hash"], built["cited"]),
         )
 
 
@@ -254,7 +283,7 @@ async def approve_group(name: str, request: Request):
         raise HTTPException(404, "ไม่พบกลุ่มนี้")
     with session() as db:
         built = group_body(db, name)
-        sign(db, sent, "group", 0, built["hash"], built["problems"] + built["stale"], group=name)
+        sign(db, sent, "group", name, 0, groups()[name]["name_th"], {"page": built["body"]}, built["cited"], built["hash"], built["problems"] + built["stale"], {"now": built["now"]}, group=name)
     return RedirectResponse(f"/groups/{name}", 303)
 
 
@@ -262,7 +291,7 @@ def expert_page(error=None, status=200):
     with session() as db:
         views = [experts.describe(db, v) for v in db.scalars(select(ExpertView).order_by(ExpertView.node, ExpertView.published_at.desc()))]
     units = [(firm, unit) for firm, found in load("firms").items() for unit in found]
-    return simple("experts.html", status, title="มุมมองผู้เชี่ยวชาญ", views=views, error=error, units=units, nodes=[(k, g["name_th"]) for k, g in groups().items()], stances=experts.STANCE, spans=experts.HORIZON)
+    return simple("experts.html", status, title="มุมมองผู้เชี่ยวชาญ", views=views, error=error, units=units, nodes=[(k, g["name_th"]) for k, g in groups().items()], stances=experts.STANCE, spans=experts.HORIZON, measures=experts.MEASURE)
 
 
 @app.get("/experts")
@@ -307,23 +336,31 @@ def event_body(db, item, audience):
     return pages.get_template("event_body.html").render(event_page.build(db, item, audience, today()))
 
 
+def event_bodies(db, item):
+    return {audience: event_body(db, item, audience) for audience in ("retail", "institutional")}
+
+
 def event_hash(db, item):
-    return event_page.digest([event_body(db, item, audience) for audience in ("retail", "institutional")])
+    return event_page.digest(event_bodies(db, item).values())
+
+
+def event_facts(db, item):
+    return list({f.id: f for audience in ("retail", "institutional") for f in event_page.build(db, item, audience, today())["facts"]}.values())
 
 
 @app.get("/events/{slug}")
 def show_event(slug: str, audience: Literal["retail", "institutional"] = "retail"):
     with session() as db:
         item = opened_event(db, slug)
-        content_hash = event_hash(db, item)
+        if not is_reviewer():
+            last = publish.latest(db, "event", slug)
+            return frozen(db, last, audience, moving=bool(last) and (bool(recheck.changed(db, item)) or bool(publish.corrections(last, event_facts(db, item)))), checked=event_page.bangkok(recheck.checked_at(db, item)))
+        content_hash, facts = event_hash(db, item), event_facts(db, item)
         approval = None if recheck.changed(db, item) else event_page.approval(db, "event", item.id, content_hash)
-        reviewer = USER.get()["role"] in REVIEWERS
-        if approval is None and not reviewer:
-            raise HTTPException(404, "ยังไม่มีเนื้อหาที่ผ่านการอนุมัติ")
-        problems = events.check(db, item, today()) + recheck.problems(db, item) if reviewer else []
+        problems = events.check(db, item, today()) + recheck.problems(db, item)
         return simple(
             "event.html", title=item.title_th, slug=slug, audience=audience, body=Markup(event_body(db, item, audience)), draft=approval is None, problems=problems,
-            approval=approval, reviewer=reviewer, content_hash=content_hash, checked=event_page.bangkok(recheck.checked_at(db, item)), blocked=item.details_json["blocked"] if reviewer else [], version=item.version,
+            approval=approval, content_hash=content_hash, checked=event_page.bangkok(recheck.checked_at(db, item)), blocked=item.details_json["blocked"], version=item.version, history=waiting_for(db, "event", slug, content_hash, facts),
         )
 
 
@@ -332,7 +369,10 @@ async def approve(slug: str, request: Request):
     sent = await form(request)
     with session() as db:
         item = opened_event(db, slug)
-        sign(db, sent, "event", item.id, event_hash(db, item), events.check(db, item, today()) + recheck.problems(db, item), slug=item.slug, version=item.version)
+        problems = events.check(db, item, today()) + recheck.problems(db, item)
+        warnings = [{"group": w.node, "horizon": w.horizon, "level": w.level, "opened_at": w.opened_at, "review_by": w.review_by} for w in event_page.shown_warnings(db, item, today()).values()]
+        detail = {"legal_status": item.legal_status, "outcome": item.outcome, "warnings": warnings, "groups": sorted({link.to_node for _, link in events.current_links(db, item)})}
+        sign(db, sent, "event", slug, item.id, item.title_th, event_bodies(db, item), event_facts(db, item), event_hash(db, item), problems, detail, slug=item.slug, event_version=item.version)
     return RedirectResponse(f"/events/{slug}", 303)
 
 

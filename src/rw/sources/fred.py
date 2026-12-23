@@ -3,7 +3,7 @@ import io
 from concurrent.futures import ThreadPoolExecutor
 
 from rw.config import load
-from rw.sources.base import Observation, Result, SourceUnavailable, get
+from rw.sources.base import Observation, Result, SourceUnavailable, clock, get
 
 
 def series(name):
@@ -33,6 +33,7 @@ def fetch(until):
             if "key" not in spec:
                 result.points += [{"series": f"fred.{name}", "day": d, "value": v, "volume": None} for d, v in data[-120:]]
         value, previous = data[-1], data[-2]
+        price = {"price_type": "official_close", "price_time": clock(value[0], spec["key"])} if "key" in spec else {}
         result.observations.append(
             Observation(
                 key=spec.get("key", f"fred.{name}"),
@@ -43,6 +44,7 @@ def fetch(until):
                 source="fred",
                 url=f"https://fred.stlouisfed.org/series/{name}",
                 previous=str(previous[1]),
+                **price,
             )
         )
     if not result.observations:

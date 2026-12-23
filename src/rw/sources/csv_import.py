@@ -2,7 +2,7 @@ import csv
 from decimal import Decimal
 
 from rw.config import ROOT
-from rw.sources.base import Observation, Result
+from rw.sources.base import Observation, Result, clock
 
 
 def read(name):
@@ -54,7 +54,7 @@ def fetch(until):
     usable = [row for row in rows if row["date"] < until.date().isoformat()]
     if usable:
         row = max(usable, key=lambda r: r["date"])
-        result.observations.append(Observation("px.^SET.BK", "SET Index", row["close"], "index", row["date"], row["source_name"], row["source_url"], previous=row["previous_close"]))
+        result.observations.append(Observation("px.^SET.BK", "SET Index", row["close"], "index", row["date"], row["source_name"], row["source_url"], previous=row["previous_close"], price_type="official_close", price_time=clock(row["date"], "^SET.BK"), change=row["change"]))
     rows, gaps = checked("calendar.csv", ["date", "event", "country", "source_name", "source_url"])
     result.gaps += gaps
     for number, row in enumerate(rows, 1):

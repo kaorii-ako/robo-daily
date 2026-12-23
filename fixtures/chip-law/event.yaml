@@ -89,7 +89,7 @@ facts:
   lrcx_share: {label: สัดส่วนยอดขายจากจีนของ Lam Research, value: 35, unit: share, period: ไตรมาสสิ้นสุด 2026-09-27, source: lam, quote: "represented approximately 35%, 34%, and 34% of our total revenue for the three months ended September 27, 2026"}
   lrcx_risk: {label: Lam Research ระบุว่ากฎใบอนุญาตส่งออกทำให้ตลาดแคบลง กระทบรายได้ และเปิดทางให้คู่แข่งต่างชาติ, value: กฎใบอนุญาตทำให้ตลาดแคบลงและคู่แข่งต่างชาติได้เปรียบ, type: text, period: 2026-10-22, source: lam, quote: "limited the market for our products, adversely impacted our revenues, and increased our exposure to foreign competition"}
   amat_share: {label: สัดส่วนยอดขายจากจีนของ Applied Materials, value: 27, unit: share, period: ทั้งปีบัญชีสิ้นสุด 2026-10-25, source: applied, quote: "China $ 9,330 27%"}
-  asml_share: {label: สัดส่วนยอดขายเครื่องจักรของ ASML ที่มาจากจีน (system sales ไม่รวมงานบริการ), value: 23, unit: share, period: ไตรมาสที่สาม รายงานเมื่อ 2026-10-14, source: scmp, also: [stocktitan, techwire]}
+  asml_share: {label: สัดส่วนยอดขายเครื่องจักรของ ASML ที่มาจากจีน (system sales ไม่รวมงานบริการ), value: 23, unit: share, period: ไตรมาสที่สาม รายงานเมื่อ 2026-10-14, source: scmp, also: [stocktitan, techwire], caveat: รายงานโดยสื่อ ยังไม่ได้ตรวจกับเอกสารของบริษัท}
 
   asml_sales: {label: CNBC รายงานว่าร่างส่วนเครื่องจักรจะจำกัดการขายสินค้าและบริการของ ASML ในจีน, value: ร่างจะจำกัดการขายของ ASML ในจีน, type: text, period: 2026-12-22, source: cnbc_asml}
   asml_lose: {label: NBC News รายงานว่า ASML เป็นหนึ่งในบริษัทที่อาจเสียประโยชน์มากที่สุดจากข้อจำกัดใหม่, value: ASML อาจเสียประโยชน์มากกว่าบริษัทส่วนใหญ่, type: text, period: 2026-12-22, source: nbc}
@@ -128,7 +128,7 @@ institutional:
   - "S. 6088 ผ่านวุฒิสภาด้วยความเห็นชอบเป็นเอกฉันท์เมื่อ {{passed_senate}} และผ่านสภาผู้แทนราษฎรเมื่อ {{passed_house}} ด้วยคะแนน {{votes_yes}} ต่อ {{votes_no}} บันทึกสถานะล่าสุดยังไม่มีรายการส่งให้ประธานาธิบดี"
   - "หากกฎหมายมีผลบังคับใช้ ข้อกำหนดใบอนุญาตชิปจะเริ่มในวันเดียวกัน ส่วนกฎคุมเครื่องจักรผลิตชิปต้องออกภายใน {{day_tool}} และขยายได้ครั้งเดียวไม่เกิน {{day_waiver}} โดยยกเว้นโรงงานเดิมในจีนที่เป็นของบริษัทต่างชาติ"
   - "{{rule_duv}} ซึ่งเป็นสินค้าที่ ASML ขาย แต่ ASML เป็นบริษัทเนเธอร์แลนด์ สหรัฐฯ จึงต้องเจรจาก่อน และ{{rule_ally}}"
-  - "ข้อมูลยอดขายจากจีนครอบคลุม {{cover.theme_semiconductors}} ของน้ำหนักกลุ่มชิป จึงยังไม่ถือว่าวัดผลกระทบของทั้งกลุ่มได้ แต่ครอบคลุม {{cover.theme_chip_equipment}} ของกลุ่มเครื่องจักรผลิตชิปเมื่อนับ ASML ซึ่งผ่านเกณฑ์"
+  - "บริษัทที่นำมาคิดค่าเฉลี่ยคิดเป็น {{avg.theme_semiconductors}} ของน้ำหนักกลุ่มชิป จึงยังไม่ถือว่าวัดผลกระทบของทั้งกลุ่มได้ ส่วนกลุ่มเครื่องจักรผลิตชิปอยู่ที่ {{avg.theme_chip_equipment}} ซึ่งผ่านเกณฑ์โดยไม่ต้องนับ ASML"
 daily:
   headline: สภาคองเกรสสหรัฐฯ ผ่านร่างคุมส่งออกชิปแล้ว แต่ยังไม่เป็นกฎหมาย
   line: ร่างคุมส่งออกชิปผ่านสภาคองเกรสแล้ว ขั้นต่อไปคือประธานาธิบดี และยังไม่ทราบว่าจะเป็นกฎหมายหรือไม่

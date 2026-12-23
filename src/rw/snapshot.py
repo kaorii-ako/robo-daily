@@ -4,13 +4,15 @@ from dataclasses import asdict
 from datetime import date, datetime, time
 
 from rw.config import data_dir, settings, tz
-from rw.sources import csv_import, edgar, fred, rss, treasury, yfinance
+from rw.sources import closes, csv_import, ecb, edgar, fred, rss, treasury, yfinance
 from rw.sources.base import Result
 
 LIVE = {
     "yfinance": yfinance.fetch,
     "treasury": treasury.fetch,
     "fred": fred.fetch,
+    "ecb": ecb.fetch,
+    "closes": closes.fetch,
     "rss": rss.fetch,
     "edgar": edgar.fetch,
     "csv": csv_import.fetch,
@@ -49,6 +51,9 @@ def collect(edition, sources=None):
         statuses[name] = "partial" if part.gaps else "ok"
         for field in ("observations", "points", "articles", "gaps"):
             getattr(combined, field).extend(getattr(part, field))
+    earlier = (read(edition, "collected.json") or {}).get("articles", [])
+    kept = {a["url"] for a in combined.articles}
+    combined.articles += [a for a in earlier if a["url"] not in kept]
     content = asdict(combined) | {
         "edition": str(edition),
         "until": until.isoformat(),

@@ -4,13 +4,14 @@ from datetime import date, datetime
 
 import pytest
 import yaml
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import DatabaseError
 
 from conftest import client, hidden
 from rw import daily, events, experts, groups, web
 from rw.accounts import now, stamp
 from rw.config import ROOT, settings
-from rw.db import Audit, Day, Event, ExpertView, Fact, Snapshot, StatusCheck, session
+from rw.db import Audit, Day, Event, ExpertView, Fact, Published, Snapshot, StatusCheck, session
 from rw.facts import attach
 
 DAY = date(2026, 12, 23)
@@ -23,11 +24,17 @@ MARKET = [
     ("mv.SMH", "ธีมเซมิคอนดักเตอร์ (SMH) เปลี่ยนแปลงจากวันทำการก่อน", "move", "-4.7389", "2026-12-22"), ("mv.NVDA", "NVIDIA เปลี่ยนแปลงจากวันทำการก่อน", "move", "-4.6027", "2026-12-22"),
     ("mv.GDX", "ธีมเหมืองทอง (GDX) เปลี่ยนแปลงจากวันทำการก่อน", "move", "0.5500", "2026-12-22"),
 ]
+PRICES = {
+    "px.^GSPC": ("official_close", "7349.16", "-31.09"), "px.^NDX": ("official_close", "27897.92", "-369.66"), "px.^SET.BK": ("official_close", "1441.21", "10.53"), "ust.10y": ("official_close", "4.99", "0.03"),
+    "px.BZ=F": ("settlement", "90.61", "3.29"), "px.GC=F": ("settlement", "3635.90", "-28.60"), "px.THB=X": ("reference", "34.17", "-0.02"),
+}
 VIEW = {"firm": "Morgan Stanley", "unit": "U.S. Equity Strategy", "author": "Mike Wilson", "node": "theme_semiconductors", "stance": "positive", "horizon": "3-12m", "summary_th": "กลุ่มชิปเริ่มน่าสนใจขึ้น",
         "published_at": "2026-12-14", "title": "ทดสอบ", "source_name": "Morgan Stanley", "source_url": "https://www.morganstanley.com/insights/podcasts/thoughts-on-the-market/fed-rate-hike-2027-shift-equities-mike-wilson"}
 
 
 def add_fact(db, saved, ref, key, label, unit, value, period, kind="observed", value_type="number", linked=True, **extra):
+    if key in PRICES:
+        extra = dict(zip(("price_type", "previous", "change"), PRICES[key])) | {"price_time": f"{period}T16:00:00-05:00"} | extra
     fact = Fact(snapshot_id=saved.id, ref=ref, key=key, label=label, unit=unit, value=value, period=period, kind=kind, value_type=value_type, source_name="ทดสอบ", source_url="https://example.com/a", **extra)
     db.add(fact)
     db.flush()
@@ -205,10 +212,10 @@ def test_approval_needs_every_story_and_a_full_read(site):
         assert db.scalar(select(Day)).event_ids == [1] and db.scalar(select(Audit).where(Audit.action == "day_approved"))
         db.scalar(select(Event)).title_th = "หัวข้อที่แก้แล้ว"
         db.commit()
-    assert viewer.get(PAGE).status_code == 404 and "ยังไม่มีสรุปข่าว" in viewer.get("/").text
+    assert viewer.get(PAGE).status_code == 200 and "หัวข้อที่แก้แล้ว" not in viewer.get("/").text
 
 
-def test_robowealth_view_needs_a_writer_and_cancels_the_approval(site):
+def test_robowealth_view_needs_a_writer_and_goes_back_to_draft(site):
     viewer, reviewer = client("ผู้อ่าน"), client("ผู้ตรวจ")
     reviewer.post(f"{STORY}/approve", data=hidden(reviewer.get(STORY)))
     reviewer.post(f"{PAGE}/approve", data=hidden(reviewer.get(PAGE)))
@@ -217,7 +224,9 @@ def test_robowealth_view_needs_a_writer_and_cancels_the_approval(site):
     assert reviewer.post(f"{PAGE}/view", data=token | {"view": "รอดูกฎลูก", "by": ""}).status_code == 400
     assert viewer.post(f"{PAGE}/view", data=token | {"view": "รอดูกฎลูก", "by": "ทีมทดสอบ"}).status_code == 403
     assert reviewer.post(f"{PAGE}/view", data=token | {"view": "รอดูกฎลูก", "by": "ทีมทดสอบ"}).status_code == 303
-    assert viewer.get(PAGE).status_code == 404 and "โดย ทีมทดสอบ" in reviewer.get(PAGE).text
+    assert "โดย ทีมทดสอบ" not in viewer.get(PAGE).text
+    draft = reviewer.get(PAGE).text
+    assert "โดย ทีมทดสอบ" in draft and "ฉบับร่าง" in draft and "ผู้อ่านยังเห็นรุ่นที่ 1" in draft
     reviewer.post(f"{PAGE}/view", data=token | {"view": "ควรซื้อกองทุนนี้", "by": "ทีมทดสอบ"})
     assert "E301" in problems()
 
@@ -231,24 +240,73 @@ def test_expert_views_with_missing_or_wrong_details_are_refused(home, wrong, cod
         experts.add(db, VIEW | wrong, "ทดสอบ")
 
 
-def test_expert_views_stay_with_the_team_until_cleared(site):
+def test_a_correction_is_a_new_version_with_a_dated_note(site):
+    viewer, reviewer = client("ผู้อ่าน"), client("ผู้ตรวจ")
+    reviewer.post(f"{STORY}/approve", data=hidden(reviewer.get(STORY)))
+    reviewer.post(f"{PAGE}/approve", data=hidden(reviewer.get(PAGE)))
+    first = viewer.get(PAGE).text
+    assert "7,318.07" in first and "มีข้อมูลใหม่หลังเผยแพร่" not in first
+    change("px.^GSPC", value="7318.09", change="-31.07")
+    waiting = viewer.get(PAGE).text
+    assert "7,318.07" in waiting and "7,318.09" not in waiting and "มีข้อมูลใหม่หลังเผยแพร่" in waiting
+    draft = reviewer.get(PAGE)
+    assert "S&amp;P 500 (22 ธ.ค. 2569) เดิม 7,318.07 แก้เป็น 7,318.09" in draft.text
+    assert reviewer.post(f"{PAGE}/approve", data=hidden(draft)).status_code == 303
+    second = viewer.get("/").text
+    assert "7,318.09" in second and "แก้ไขเมื่อ" in second and "เดิม 7,318.07 แก้เป็น 7,318.09" in second
+    kept = reviewer.get("/published/2")
+    assert "7,318.07" in kept.text and "รุ่นเก่า รุ่นที่ 1" in kept.text and viewer.get("/published/2").status_code == 403
+    with session() as db:
+        assert [(p.item_type, p.version, p.supersedes_id) for p in db.scalars(select(Published).order_by(Published.id))] == [("event", 1, None), ("day", 1, None), ("day", 2, 2)]
+        with pytest.raises(DatabaseError):
+            db.execute(update(Published).where(Published.id == 2).values(title_th="x"))
+        db.rollback()
+
+
+@pytest.mark.parametrize("wrong, said", [
+    ({"price_type": "delayed"}, "ยังไม่มีราคาปิดทางการหรือราคาชำระ (settlement)"), ({"price_type": "live"}, "ยังไม่มีราคาปิดทางการหรือราคาชำระ (settlement)"),
+    ({"value": "7318.17"}, "ราคาปิดก่อนหน้าบวกส่วนต่างไม่เท่ากับราคาปิด"), ({"previous": None}, "ราคาปิดก่อนหน้าบวกส่วนต่างไม่เท่ากับราคาปิด"),
+])
+def test_only_final_prices_that_add_up_are_shown(site, wrong, said):
+    with session() as db:
+        assert "7,318.07" in built(db)["body"]
+    change("px.^GSPC", **wrong)
+    with session() as db:
+        made = built(db)
+        assert dict(made["hidden"])["S&P 500"] == said and "7,318" not in made["body"]
+
+
+def test_only_the_firms_own_pages_reach_readers(site):
     viewer, reviewer = client("ผู้อ่าน"), client("ผู้ตรวจ")
     press = VIEW | {"firm": "Bank of America", "unit": "BofA Global Research", "author": "Vivek Arya", "stance": "cautious", "horizon": "0-3m", "source_name": "Business Insider", "source_url": "https://www.businessinsider.com/top-chip-stock-picks-to-buy-marvl-snps-mu-avgo-2026-12"}
     with session() as db:
         first, second = experts.add(db, VIEW, "ทดสอบ")[0].id, experts.add(db, press, "ทดสอบ")[0].id
-        assert "มุมมองผู้เชี่ยวชาญ" not in built(db)["body"]
-    assert viewer.get("/experts").status_code == 403 and "เฉพาะทีมงาน" in reviewer.get(PAGE).text
+        assert db.get(ExpertView, first).cleared_by == experts.RULE and db.get(ExpertView, second).retail_status == "team_only"
+        body = built(db)["body"]
+    assert viewer.get("/experts").status_code == 403
+    page = reviewer.get(PAGE).text
+    assert "ผู้อ่านไม่เห็นเพราะอ้างจากข่าวเท่านั้น" in page[page.index("เฉพาะทีมงาน</h2>"):]
     token = hidden(reviewer.get("/experts"))
     assert reviewer.post(f"/experts/{second}/clear", data=token).status_code == 409
-    assert reviewer.post(f"/experts/{first}/clear", data=token).status_code == 303
-    with session() as db:
-        body = built(db)["body"]
-        assert db.get(ExpertView, first).cleared_by == "ผู้ตรวจ"
     assert "Morgan Stanley มองบวกต่อ ชิป" in body and "14 ธ.ค. 2569" in body and "U.S. Equity Strategy" in body and "Bank of America" not in body
     assert experts.HELD_BACK in body and experts.NONE_FOUND not in body and "ไม่ใช่มุมมองของ Robowealth" in body
     reviewer.post(f"/experts/{first}/withdraw", data=token)
     with session() as db:
         assert "มุมมองผู้เชี่ยวชาญ" not in built(db)["body"]
+        experts.add(db, VIEW, "ทดสอบ")
+        experts.add(db, VIEW | {"summary_th": "กลุ่มชิปเริ่มน่าสนใจขึ้นมาก"}, "ทดสอบ")
+        assert db.get(ExpertView, first).retail_status == "team_only" and "มุมมองผู้เชี่ยวชาญ" not in built(db)["body"]
+
+
+def test_a_forecast_says_what_it_measures_and_until_when(home):
+    price = {"measure": "price_gain", "forecast": "23", "forecast_period": "ธ.ค. 2570"}
+    with session() as db:
+        for missing in ({"measure": ""}, {"measure": "guess"}, {"forecast_period": ""}):
+            with pytest.raises(experts.Refused, match="E401"):
+                experts.add(db, VIEW | price | missing, "ทดสอบ")
+        first = experts.add(db, VIEW | price, "ทดสอบ")[0]
+        same, total = ExpertView(node=first.node, **price), ExpertView(node=first.node, **price | {"measure": "total_return"})
+        assert experts.comparable(first, same) and not experts.comparable(first, total)
 
 
 def test_old_repeated_and_opposing_views(home):

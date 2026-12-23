@@ -3,8 +3,9 @@
 {% block content %}
 {{ parts.approved(approval) }}
 {{ body }}
-{% if reviewer %}<section class="card internal"><h2>สำหรับผู้ตรวจ</h2><p>รหัสเนื้อหา <code>{{ content_hash[:12] }}</code></p>
+<section class="card internal"><h2>สำหรับผู้ตรวจ</h2><p>รหัสเนื้อหา <code>{{ content_hash[:12] }}</code></p>
 {% if unchecked %}<p>ซ่อนลิงก์กองทุนไว้ เพราะยังไม่มีคนเปิดตรวจ: <a href="{{ unchecked }}" target="_blank" rel="noopener noreferrer">{{ unchecked }}</a></p>{% endif %}
+{{ parts.history(history.versions, history.note) }}
 {{ parts.approve("/groups/%s/approve"|format(group), content_hash, problems, approval) }}</section>
-{% if team %}<section class="card internal"><h2>มุมมองผู้เชี่ยวชาญ เฉพาะทีมงาน</h2>{{ parts.views(team) }}</section>{% endif %}{% endif %}
+{{ parts.team(team) }}
 {% endblock %}

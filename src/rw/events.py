@@ -182,7 +182,7 @@ def save_facts(db, content, sources, old):
         published = stamp(f"{source.published_at}T00:00:00") if source.published_at else None
         made[key] = keep(db, old, key, backing[key], **common, kind="observed" if source.tier == 1 or spec.get("type") != "text" else "reported", value_type=spec.get("type", "number"),
                          value=str(spec["value"]), source_name=source.publisher, source_url=source.url, published_at=published,
-                         status="confirmed" if settled else "single_source", notes=[spec["quote"]] if spec.get("quote") else [])
+                         status="confirmed" if settled else "single_source", notes=[spec["quote"]] if spec.get("quote") else [], caveat=spec.get("caveat"))
     return made, backing
 
 
@@ -199,8 +199,7 @@ def save_exposure(db, content, weights, facts, backing, sources, old):
         held = holdings(name, weights)
         source = db.get(Source, next(iter(held.values())).source_id)
         title, average = group(name)["name_th"], measured["companies"]
-        rows = [(f"cover.{name}", f"น้ำหนักของบริษัทที่มีข้อมูลยอดขายจากจีน ในกลุ่ม{title}", measured["coverage"] * 100, "น้ำหนักของบริษัทที่มีข้อมูล ÷ น้ำหนักทั้งกลุ่ม × 100", average + measured["apart"]),
-                (f"avg.{name}", f"น้ำหนักของบริษัทที่นำมาคิดค่าเฉลี่ย ในกลุ่ม{title}", measured["averaged"] * 100, "น้ำหนักของบริษัทที่รายงานสัดส่วนจากยอดขายรวม ÷ น้ำหนักทั้งกลุ่ม × 100", average),
+        rows = [(f"avg.{name}", f"น้ำหนักของบริษัทที่นำมาคิดค่าเฉลี่ย ในกลุ่ม{title}", measured["averaged"] * 100, "น้ำหนักของบริษัทที่รายงานสัดส่วนจากยอดขายรวม ÷ น้ำหนักทั้งกลุ่ม × 100", average),
                 (f"china.{name}", f"ค่าเฉลี่ยสัดส่วนยอดขายจากจีน เฉพาะบริษัทที่มีข้อมูล ในกลุ่ม{title} คิดจากยอดขายรวม", measured["share"], "ผลรวมของ (น้ำหนัก × สัดส่วนยอดขายจากจีน) ÷ น้ำหนักของบริษัทที่นำมาคิดค่าเฉลี่ย", average)]
         for key, label, value, formula, companies in rows:
             inputs = [facts[keys[s]] for s in companies]
@@ -313,7 +312,7 @@ def save(db, content, files, rows, day):
         "tracker": [put(t) for t in content["tracker"]], "companies": [{"name": c["name"], "basis": c["basis"], "facts": [facts[k].id for k in c["facts"]]} for c in content["companies"]],
         "price_note": [put(content["price_note"])], "prices": [facts[k].id for k in content["prices"]],
         "daily": {k: put(content["daily"][k]) for k in DAILY} | {k: [facts[f].id for f in content["daily"][k]] for k in ("proof", "watch")}, "lead": [facts[k].id for k in content["lead"]], "blocked": blocked, "law_on": str(content["law_on"]) if content.get("law_on") else None,
-        "exposures": {name: {**{k: v for k, v in e.items() if k != "share"}, "facts": [facts[k].id for k in (f"cover.{name}", f"avg.{name}", f"china.{name}") if k in facts], "fund": group(name)["holdings"]["fund"]} for name, e in exposures.items()},
+        "exposures": {name: {**{k: v for k, v in e.items() if k != "share"}, "facts": [facts[k].id for k in (f"avg.{name}", f"china.{name}") if k in facts], "fund": group(name)["holdings"]["fund"]} for name, e in exposures.items()},
     }
     db.add(event)
     db.flush()

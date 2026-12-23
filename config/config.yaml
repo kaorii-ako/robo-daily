@@ -56,6 +56,7 @@ daily:
     - {name: ทองคำฟิวเจอร์ส, note: ต่อออนซ์, close: "px.GC=F", change: "mv.GC=F"}
     - {name: บาทต่อดอลลาร์, note: ลด=แข็งค่า, neutral: true, close: "px.THB=X", change: "mv.THB=X"}
 experts:
+  show_own_pages: true
   new_days: 7
   hide_after_days: 90
 approval_label: ทดสอบการอนุมัติ ใช้ภายในเท่านั้น

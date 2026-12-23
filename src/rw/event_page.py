@@ -4,7 +4,6 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 
-from rw.accounts import now, record, stamp
 from rw.cite import Citations
 from rw.config import settings, tz
 from rw.db import Approval, EventPart, LinkEvidence, User
@@ -62,7 +61,7 @@ def effects(db, event, cite, day, only=None, proof=True):
             "confidence": CONFIDENCE[link.chain_confidence], "kind": KIND[link.kind], "mechanism": condition + cite.text(link.mechanism_th), "counter": cite.text(link.counter_reason_th),
             "end": cite.text(link.disproved_by_th), "review_by": thai(warning.review_by) if warning else None,
             "evidence": [{"role": ROLE[e.role], "label": facts[e.fact_id].label, "value": display(facts[e.fact_id]) if facts[e.fact_id].value_type == "number" else "", "period": thai_period(facts[e.fact_id].period),
-                          "quote": re.sub(r"<[^>]+>", " ", next(iter(facts[e.fact_id].notes), "")).strip(), "mark": cite.mark(e.fact_id)} for e in backing if proof],
+                          "caveat": facts[e.fact_id].caveat, "quote": re.sub(r"<[^>]+>", " ", next(iter(facts[e.fact_id].notes), "")).strip(), "mark": cite.mark(e.fact_id)} for e in backing if proof],
             "points": [(POINTS[k], v) for k, v in link.inputs_json["points"].items()], "score": link.inputs_json["score"], "capped": link.inputs_json["capped_by_law"],
             "reasons": warning.reasons_json if warning else [],
         }
@@ -90,9 +89,9 @@ def build(db, event, audience, day):
             "notes": [cite.text(t) for t in details["tracker"]], "hint": {"label": hint.label, "mark": cite.mark(hint.id)} if hint and event.outcome == "pending" and not event.received_on else None,
             "none_mark": [cite.mark(f.id) for f in facts.values() if f.key in ("not_presented", "not_on_list")], "parts": parts,
         },
-        "companies": [{"name": c["name"], "basis": c["basis"], "rows": [{"value": cite.text(f"{{{{fact:{n}}}}}"), "period": thai_period(facts[n].period)} for n in c["facts"]]} for c in details["companies"]],
+        "companies": [{"name": c["name"], "basis": c["basis"], "rows": [{"value": cite.text(f"{{{{fact:{n}}}}}"), "period": thai_period(facts[n].period), "caveat": facts[n].caveat} for n in c["facts"]]} for c in details["companies"]],
         "exposures": [{
-            "name": group(name)["name_th"], "measured": e["measured"], "coverage": cite.text(f"{{{{fact:{e['facts'][0]}}}}}"), "averaged": cite.text(f"{{{{fact:{e['facts'][1]}}}}}"), "share": cite.text(f"{{{{fact:{e['facts'][2]}}}}}"),
+            "name": group(name)["name_th"], "measured": e["measured"], "averaged": cite.text(f"{{{{fact:{e['facts'][0]}}}}}"), "share": cite.text(f"{{{{fact:{e['facts'][1]}}}}}"),
             "missing": e["missing"], "apart": e["apart"], "fund": e["fund"], "whole": not group(name)["holdings"].get("symbols"), "as_of": thai(e["weights_as_of"]),
         } for name, e in details["exposures"].items() if e["facts"]],
         "minimum": f"{settings()['impact']['min_coverage']:.0%}",
@@ -100,7 +99,7 @@ def build(db, event, audience, day):
         "price_note": cite.text(details["price_note"][0]),
         "watch": [cite.text(t) for t in details["watch"]], "view": event.view_th.strip(),
         "funds": [{"name": group(n)["name_th"], "url": spec["url"], "checked": thai(str(spec["checked_on"]))} for n in dict.fromkeys(link.to_node for _, link in links) if (spec := group(n).get("funds") or {}).get("checked_on")],
-        "citations": list(cite.listing()),
+        "citations": list(cite.listing()), "facts": [facts[n] for n in cite.order],
     }
 
 
@@ -112,9 +111,3 @@ def bangkok(moment):
 def approval(db, kind, number, content_hash):
     row = db.execute(select(Approval, User).join(User, User.id == Approval.user_id).where(Approval.item_type == kind, Approval.item_id == number, Approval.content_hash == content_hash).order_by(Approval.id.desc())).first()
     return {"by": row[1].username, "at": bangkok(row[0].approved_at), "label": row[0].label} if row else None
-
-
-def approve(db, kind, number, user, content_hash, **detail):
-    db.add(Approval(item_type=kind, item_id=number, user_id=user["id"], label=settings()["approval_label"], approved_at=stamp(now()), content_hash=content_hash))
-    record(db, user["name"], f"{kind}_approved", content_hash=content_hash, **detail)
-    db.commit()

@@ -80,21 +80,29 @@ def test_exposure_needs_sixty_percent_and_never_borrows_from_the_sub_group(home,
         assert found["theme_semiconductors"]["coverage"] == pytest.approx(0.41) and not found["theme_semiconductors"]["measured"]
         assert found["theme_chip_equipment"]["coverage"] == pytest.approx(0.21 / 0.22) and found["theme_chip_equipment"]["measured"]
         weights = db.scalars(select(Weight)).all()
+        limit = settings()["impact"]["min_coverage"]
         fewer = groups.exposure("theme_chip_equipment", weights, {"KLAC": 34.5, "LRCX": 35.0})
-        assert not fewer["measured"] and fewer["coverage"] < settings()["impact"]["min_coverage"]
+        assert not fewer["measured"] and fewer["coverage"] < limit
+
+
+def test_only_companies_in_the_average_decide_if_exposure_is_measured(home, chip):
+    with session() as db:
+        put(db, chip)
+        split = groups.exposure("theme_chip_equipment", db.scalars(select(Weight)).all(), {"KLAC": 34.5, "LRCX": 35.0}, {"ASML"})
+        assert split["averaged"] < settings()["impact"]["min_coverage"] <= split["coverage"] and not split["measured"]
 
 
 def test_system_sales_are_never_averaged_with_total_sales(home, chip):
     with session() as db:
         event, _ = put(db, chip)
         facts = {f.key: f for f in events.event_facts(db, event).values()}
-        assert facts["china.theme_chip_equipment"].value == "32.17" and facts["avg.theme_chip_equipment"].value == "68.18" and facts["cover.theme_chip_equipment"].value == "95.45"
-        assert facts["asml_share"].id not in facts["china.theme_chip_equipment"].inputs and facts["asml_share"].id in facts["cover.theme_chip_equipment"].inputs
+        assert facts["china.theme_chip_equipment"].value == "32.17" and facts["avg.theme_chip_equipment"].value == "68.18" and "cover.theme_chip_equipment" not in facts
+        assert facts["asml_share"].id not in facts["china.theme_chip_equipment"].inputs and facts["asml_share"].id not in facts["avg.theme_chip_equipment"].inputs
         assert event.details_json["exposures"]["theme_chip_equipment"]["apart"] == ["ASML"]
         for audience in ("retail", "institutional"):
             page = re.sub(r"<[^>]+>|\s+", " ", web.event_body(db, event, audience))
             assert "เป็นค่าเฉลี่ยของบริษัทที่เรามีข้อมูล" in page and "ของ กองทุน SMH" in page.replace("ของกองทุน", "ของ กองทุน") and "รวมกันไม่เกิน" not in page
-            assert "ยอดขายเครื่องจักร ไม่รวมงานบริการ" in page
+            assert "ยอดขายเครื่องจักร ไม่รวมงานบริการ" in page and "รายงานโดยสื่อ ยังไม่ได้ตรวจกับเอกสารของบริษัท" in page
 
 
 def test_combined_figure_lists_every_company_and_the_weights(home, chip):

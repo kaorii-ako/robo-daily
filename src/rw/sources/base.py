@@ -1,7 +1,10 @@
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
+from zoneinfo import ZoneInfo
 
 import httpx
+
+from rw.config import load
 
 BROWSER_AGENT = "Mozilla/5.0 (compatible; market-briefing-prototype)"
 
@@ -19,6 +22,9 @@ class Observation:
     published_at: str | None = None
     previous: str | None = None
     value_type: str = "number"
+    price_type: str | None = None
+    price_time: str | None = None
+    change: str | None = None
 
 
 @dataclass
@@ -38,6 +44,12 @@ def get(url, **options):
     response = httpx.get(url, headers=headers, timeout=25, follow_redirects=True, **options)
     response.raise_for_status()
     return response
+
+
+def clock(day, key):
+    times = load("instruments")["price_times"]
+    zone, at = times.get(key.removeprefix("px."), times.get(key)) or times["US"]
+    return datetime.combine(date.fromisoformat(str(day)), time.fromisoformat(at), ZoneInfo(zone)).isoformat()
 
 
 def now():

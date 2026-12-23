@@ -3,7 +3,7 @@
 <tbody>{% for row in t.rows %}<tr>{% for cell in row %}<td data-label="{{ t.headers[loop.index0] }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}{% endmacro %}
 {% macro sources(items, folded=false) %}<section class="card origin"><h2>แหล่งข้อมูล</h2>{% if folded %}<details><summary>ดูแหล่งข้อมูลทั้งหมด {{ items|length }} รายการ</summary>{% endif %}<ol class="sources">{% for c in items %}<li id="s{{ loop.index }}">
 {{ c.label }}: {{ c.kind }}, {{ c.period }}{% if c.moment %} ({{ c.moment }}){% endif %}<br>
-{% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}{% if c.published %}, เผยแพร่ {{ c.published }}{% endif %}
+{% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}{% if c.published %}, เผยแพร่ {{ c.published }}{% endif %}{% if c.caveat %}<br><span class="tag">{{ c.caveat }}</span>{% endif %}
 {% if c.also %}<br>ตรวจซ้ำกับ: {{ c.also|unique|join(", ") }}{% endif %}{% if c.formula %}<br>วิธีคำนวณ: {{ c.formula }}{% endif %}{% for i in c.inputs %}<br>ใช้ข้อมูล: {{ i.label }}, <a href="{{ i.url }}" target="_blank" rel="noopener noreferrer">{{ i.name }}</a>{% endfor %}{% if c.conflict %}<br><span class="tag">แหล่งข้อมูลไม่ตรงกัน</span>{% endif %}</li>{% endfor %}</ol>{% if folded %}</details>{% endif %}<p class="paper">{% for name, rows in items|groupby("name") %}{{ name }} [{{ rows|map(attribute="n")|ranges }}]{% if not loop.last %} / {% endif %}{% endfor %} ลิงก์และวันที่ของทุกแหล่งอยู่ในหน้าเว็บ</p></section>{% endmacro %}
 {% macro switch(day, rank, here) %}<nav class="switch" aria-label="เลือกฉบับ">
 {% for key, name in (("retail", "รายย่อย"), ("institutional", "สถาบัน")) %}<a href="/preview/{{ day }}/stories/{{ rank }}?audience={{ key }}"{% if key == here %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>{% endmacro %}
@@ -15,16 +15,19 @@
 <p><strong>{% if x.direction == "unclear" %}สิ่งที่จะทำให้ชัดขึ้น{% else %}สิ่งที่จะหักล้างมุมมองนี้{% endif %}:</strong> {{ x.end }}</p>
 {% if x.review_by %}<p class="meta">{% if pending %}คำเตือนจบทันทีหากร่างไม่ผ่านเป็นกฎหมาย {% endif %}ทบทวนครั้งถัดไปไม่เกิน {{ x.review_by }}</p>{% endif %}
 <details{% if full %} open{% endif %}><summary>หลักฐาน {{ x.evidence|length }} รายการ</summary>
-<ul class="claims">{% for e in x.evidence %}<li><p><span class="chip">{{ e.role }}</span> {{ e.label }}{% if e.value %} <span class="num">{{ e.value }}</span>{% endif %}{{ e.mark }}</p>
+<ul class="claims">{% for e in x.evidence %}<li><p><span class="chip">{{ e.role }}</span> {{ e.label }}{% if e.value %} <span class="num">{{ e.value }}</span>{% endif %}{{ e.mark }}{% if e.caveat %} <span class="tag">{{ e.caveat }}</span>{% endif %}</p>
 {% if full %}<p class="meta">{{ e.period }}{% if e.quote %} ต้นฉบับ: <q lang="en">{{ e.quote }}</q>{% endif %}</p>{% endif %}</li>{% endfor %}</ul>
 {% if full %}<p class="meta">{{ x.kind }} คะแนนหลักฐาน {{ x.score }}: {% for label, value in x.points if value %}{{ label }} {{ "%+d"|format(value) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if x.capped %} จำกัดไว้ที่ระดับปานกลางจนกว่าร่างจะเป็นกฎหมาย{% endif %}</p>{% endif %}
 </details></div>{% endmacro %}
 {% macro approved(row) %}{% if row %}<p class="notice ok" role="note"><strong>{{ row.label }}</strong> โดย {{ row.by }} เมื่อ {{ row.at }}</p>{% endif %}{% endmacro %}
+{% macro history(versions, note) %}{% if versions %}<h3>รุ่นที่เผยแพร่แล้ว</h3><ul>{% for v in versions %}<li><a href="/published/{{ v.id }}">รุ่นที่ {{ v.version }}</a> {{ v.at }} โดย {{ v.by }}{% if v.note %}: {{ v.note }}{% endif %}</li>{% endfor %}</ul>
+{% if note %}<p class="gap"><strong>ฉบับแก้ไขที่เตรียมไว้</strong> ผู้อ่านยังเห็นรุ่นที่ {{ versions[0].version }} จนกว่าจะอนุมัติฉบับนี้ หมายเหตุที่จะแสดงพร้อมวันที่: {{ note }}</p>{% endif %}{% endif %}{% endmacro %}
 {% macro approve(action, hash, problems, done) %}{% if not done %}<p class="gap"><strong>อ่านทุกบรรทัดก่อนอนุมัติ</strong> ระบบตรวจได้เฉพาะคำชี้นำที่อยู่ในรายการ ยังไม่มีการตรวจความหมายด้วยโมเดล จึงต้องอ่านหาประโยคที่บอกให้ซื้อ ขาย ถือ หรือปรับพอร์ตด้วยตัวเอง</p>
 {% if problems %}<p>แก้ให้ผ่านการตรวจก่อนจึงจะอนุมัติได้</p><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>{% else %}<form method="post" action="{{ action }}"><input type="hidden" name="csrf" value="{{ user().csrf }}"><input type="hidden" name="content_hash" value="{{ hash }}">
 <label class="tick"><input type="checkbox" name="read" value="yes" required> ฉันอ่านทุกบรรทัดแล้ว และไม่พบข้อความชี้นำการลงทุน</label>
 <p>การอนุมัตินี้เป็นการทดสอบภายใน ไม่ใช่การอนุมัติของบริษัทหรือฝ่ายกำกับดูแล</p><button type="submit">อนุมัติเพื่อทดสอบภายใน</button></form>{% endif %}{% endif %}{% endmacro %}
 {% macro view(v) %}<p><strong>{{ v.firm }} {{ v.stance }}ต่อ {{ v.group }} ช่วง {{ v.horizon }}</strong></p><p>{{ v.summary }}</p>
 <p class="meta">{{ v.name }}, {{ v.unit }}, {{ v.date }}, <a href="{{ v.url }}" target="_blank" rel="noopener noreferrer">{{ v.title }}</a>{% if v.changed %}, เดิม{{ v.changed }}{% endif %}{% if v.press %}, อ้างจากข่าวของ {{ v.press }} ยังไม่ได้อ่านรายงานต้นฉบับ{% endif %}</p>{% endmacro %}
+{% macro team(rows) %}{% if rows %}<section class="card internal"><h2>มุมมองผู้เชี่ยวชาญ เฉพาะทีมงาน</h2>{% for v in rows %}<div class="effect">{{ view(v) }}<p class="gap">ผู้อ่านไม่เห็นเพราะ{{ v.why }}</p></div>{% endfor %}</section>{% endif %}{% endmacro %}
 {% macro views(x) %}{% for v in x.views %}<div class="effect">{{ view(v) }}</div>{% endfor %}{% if x.note %}<p class="gap">{{ x.note }}</p>{% endif %}
 <p class="meta">บริษัทเหล่านี้ขายผลิตภัณฑ์การลงทุนและอาจถือสินทรัพย์ที่พูดถึง ไม่ใช่มุมมองของ Robowealth และไม่ใช่คำแนะนำ</p>{% endmacro %}

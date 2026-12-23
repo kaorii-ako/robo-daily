@@ -5,10 +5,10 @@ from datetime import date, timedelta
 from markupsafe import Markup
 from sqlalchemy import select
 
-from rw import events, experts, recheck
-from rw.cite import Citations
+from rw import events, experts, recheck, verify
+from rw.cite import PRICE, Citations, price_time
 from rw.config import load, settings
-from rw.db import Day, Event, Fact, FactInput, Weight
+from rw.db import FINAL, Day, Event, Fact, FactInput, Weight
 from rw.event_page import CONFIDENCE, LEVEL, ORDER, approval, bangkok, digest, effects, shown_warnings, thai
 from rw.facts import edition_facts, unsourced
 from rw.groups import group, groups, holdings
@@ -55,7 +55,7 @@ class Page:
         self.db, self.day, self.events, self.rules = db, day, stories, settings()["daily"]
         self.market = {f.key: f for f in facts}
         every, inputs = linked(db, {f.id: f for f in facts} | {n: f for e in stories for n, f in events.event_facts(db, e).items()})
-        self.cite, self.texts, self.hidden, self.single = Citations(every, inputs), [], [], []
+        self.cite, self.texts, self.hidden, self.single, self.prices = Citations(every, inputs), [], [], [], []
         self.bill = any(events.unsigned(e) for e in stories)
 
     def say(self, where, text, extra=(), named=""):
@@ -76,6 +76,10 @@ class Page:
             pair = [self.market.get(spec[k]) for k in ("close", "change")]
             if not all(pair):
                 self.hidden.append((spec["name"], "ไม่มีแหล่งข้อมูลที่ใช้ได้"))
+            elif pair[0].price_type not in FINAL:
+                self.hidden.append((spec["name"], "ยังไม่มีราคาปิดทางการหรือราคาชำระ (settlement)"))
+            elif not verify.balanced(pair[0].previous, pair[0].change, pair[0].value):
+                self.hidden.append((spec["name"], "ราคาปิดก่อนหน้าบวกส่วนต่างไม่เท่ากับราคาปิด"))
             elif any(f.status == "conflict" for f in pair):
                 self.hidden.append((spec["name"], "แหล่งข้อมูลไม่ตรงกัน"))
             elif not all(self.fresh(f) for f in pair):
@@ -83,6 +87,7 @@ class Page:
             else:
                 if pair[0].status != "confirmed":
                     self.single.append(spec["name"])
+                self.prices.append({"name": spec["name"], "type": PRICE[pair[0].price_type], "time": price_time(pair[0].price_time), "source": pair[0].source_name, "own": "own_change" in pair[0].notes, "also": [e["source"] for e in pair[0].evidence if e["agrees"] == "yes" and e["trusted"]]})
                 close, change = (self.say("ตารางตลาด", ref(f), named=spec["name"]) for f in pair)
                 if spec.get("neutral"):
                     change = Markup(re.sub(r'class="(?:up|down)"', 'class="num"', change))
@@ -204,7 +209,7 @@ def build(db, day, render, event_hash):
     hashes = {e.id: event_hash(db, e) for e in stories}
     waiting = [f"E701: ต้องอนุมัติเรื่องนี้ก่อน {e.title_th}" for e in stories if recheck.changed(db, e) or not approval(db, "event", e.id, hashes[e.id])]
     return {
-        "stale": [p for e in stories for p in recheck.problems(db, e)], "day": day, "body": body, "problems": list(dict.fromkeys(found)), "waiting": waiting, "left_out": left_out, "hidden": page.hidden, "single": page.single, "size": size, "events": stories,
+        "stale": [p for e in stories for p in recheck.problems(db, e)], "day": day, "headline": str(data["headline"].striptags()), "body": body, "problems": list(dict.fromkeys(found)), "waiting": waiting, "left_out": left_out, "hidden": page.hidden, "single": page.single, "prices": page.prices, "cited": [page.cite.facts[n] for n in page.cite.order], "size": size, "events": stories,
         "snapshot": saved, "view": view, "hash": digest([body, *hashes.values()]), "nodes": {link.to_node for e in stories for _, link in events.current_links(db, e)},
     }
 

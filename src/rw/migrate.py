@@ -50,7 +50,8 @@ def run():
 
 
 def move(old, made):
-    report, first = [], old.execute("PRAGMA user_version").fetchone()[0] < 2
+    version = old.execute("PRAGMA user_version").fetchone()[0]
+    report, first, unlinked = [], version < 2, version < 3
     tables = [n for (n,) in old.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
     days = dict(old.execute("SELECT id, edition_date FROM snapshot"))
     raw = made.raw_connection()
@@ -58,7 +59,7 @@ def move(old, made):
     for table in tables:
         target = RENAMED.get(table, table) if first else table
         names, found = rows(old, table)
-        if table == "warning":
+        if table == "warning" and unlinked:
             state_warnings(raw, names, found)
         elif table == "fact" and first:
             spots = {n: i for i, n in enumerate(names)}
@@ -66,7 +67,7 @@ def move(old, made):
             write(raw, target, [*names, "statement", "as_of"], [r + e for r, e in zip(found, extra)])
         else:
             write(raw, target, names, found)
-        moved = rows(raw, target, [COLUMNS.get(table, {}).get(n, n) for n in names])[1]
+        moved = rows(raw, target, [COLUMNS.get(table, {}).get(n, n) if unlinked else n for n in names])[1]
         if moved != found:
             raise LookupError(f"ข้อมูลตาราง {table} หลังย้ายไม่ตรงกับของเดิม")
         report.append((table, target, len(found), len(moved)))
@@ -75,6 +76,8 @@ def move(old, made):
         raise LookupError("ข้อมูลที่ย้ายมามีการอ้างอิงที่ขาดหาย")
     raw.execute("PRAGMA foreign_keys = ON")
     raw.close()
+    if not unlinked:
+        return report
     with Session(made) as db:
         times = {s.id: s.finished_at or s.started_at for s in db.scalars(select(Snapshot))}
         everything = db.scalars(select(Fact).order_by(Fact.id)).all()

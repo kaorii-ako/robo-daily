@@ -101,11 +101,15 @@ def refs_in(text):
     return [int(m[1]) for m in PLACEHOLDER.finditer(text)]
 
 
+def final(row):
+    return row.get("price_type") not in ("delayed", "live")
+
+
 def observed(content):
     names = {key: spec["name"] for key, spec in load("sources").items()}
     best = {}
     for row in content["observations"]:
-        rank = (row["period"], verify.RANK[verify.tier(row["url"])], row["previous"] is not None)
+        rank = (final(row), row["period"], verify.RANK[verify.tier(row["url"])], row["previous"] is not None)
         if row["key"] not in best or rank > best[row["key"]][0]:
             best[row["key"]] = rank, row
     for _, row in best.values():
@@ -121,6 +125,9 @@ def observed(content):
             "source_name": names.get(row["source"], row["source"]),
             "source_url": row["url"],
             "published_at": row["published_at"],
+            "price_type": row.get("price_type"),
+            "price_time": row.get("price_time"),
+            "change": row.get("change"),
         }
 
 
@@ -151,6 +158,14 @@ def fed_raised(points, day):
     before = [v for d, v in points["fred.DFEDTARU"] if d <= day]
     after = [v for d, v in points["fred.DFEDTARU"] if d > day]
     return bool(before and after and after[0] > before[-1])
+
+
+def priced(rows):
+    prices = {row["key"]: row for row in rows if row.get("price_type")}
+    for row in rows:
+        base = prices.get((row.get("input_keys") or [None])[0]) if row["kind"] == "calculated" else None
+        if base:
+            row["price_type"], row["price_time"] = base["price_type"], base["price_time"]
 
 
 def derived(rows, content):
@@ -302,6 +317,7 @@ def store(edition):
     reported = snapshot.read(edition, "extracted.json") or {"facts": [], "gaps": ["ยังไม่ได้อ่านข่าว จึงไม่มีข้อเท็จจริงจากข่าว"]}
     rows = list(observed(content)) + reported["facts"]
     rows += list(derived(rows, content))
+    priced(rows)
     brief = snapshot.read(edition, "briefing.json")
     if brief:
         rows += list(verify.claim_rows(brief))

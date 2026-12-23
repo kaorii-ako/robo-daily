@@ -50,4 +50,4 @@ def build(db, name, day, render, event_hash):
         "events": [{"slug": e.slug, "title": e.title_th, "status": LEGAL[e.legal_status]} for e in found], "experts": views,
         "funds": {"url": funds["url"], "checked": thai(str(funds["checked_on"]))} if funds.get("checked_on") else None, "citations": list(cite.listing()),
     })
-    return {"body": body, "problems": list(dict.fromkeys(problems)), "stale": stale, "now": levels, "events": found, "hash": digest([name, body, *(event_hash(db, e) for e in found)])}
+    return {"body": body, "problems": list(dict.fromkeys(problems)), "stale": stale, "now": levels, "events": found, "cited": [cite.facts[n] for n in cite.order], "hash": digest([name, body, *(event_hash(db, e) for e in found)])}
