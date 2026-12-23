@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts %}
+{% block kind %}daily-page{% endblock %}
+{% block content %}
+{{ parts.approved(approval) }}
+{{ body }}
+<section class="card internal"><h2>สำหรับผู้ตรวจ</h2><p>ความยาว {{ "{:,}".format(built.size) }} ตัวอักษร รหัสเนื้อหา <code>{{ built.hash[:12] }}</code></p>
+{% if built.left_out %}<h3>เรื่องที่ไม่ได้แสดง</h3><ul>{% for title, why in built.left_out %}<li>{{ title }}: {{ why }}</li>{% endfor %}</ul>{% endif %}
+{{ parts.history(history.versions, history.note) }}
+{{ parts.approve("/weekly/%s/approve"|format(built.day), built.hash, problems, approval) }}</section>
+{% endblock %}

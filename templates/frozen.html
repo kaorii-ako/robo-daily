@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts %}
+{% block kind %}{% if item_type in ("day", "week") %}daily-page{% endif %}{% endblock %}
+{% block switch %}{% if switch %}<nav class="switch" aria-label="เลือกฉบับ">{% for key, name in (("retail", "รายย่อย"), ("institutional", "สถาบัน")) %}<a href="{{ path }}?audience={{ key }}"{% if key == audience %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>{% endif %}{% endblock %}
+{% block content %}
+{% if not user().guest %}{{ parts.approved(row) }}{% endif %}
+{% if row.note %}<p class="notice" role="note"><strong>แก้ไขเมื่อ {{ row.noted }}</strong> {{ row.note }}</p>{% endif %}
+{% if moving %}<p class="notice" role="note"><strong>มีข้อมูลใหม่หลังเผยแพร่</strong> หน้านี้แสดงข้อมูลตามที่อนุมัติไว้ ทีมงานกำลังตรวจฉบับแก้ไข</p>{% endif %}
+{% if checked %}<p class="meta">ตรวจสถานะล่าสุดเมื่อ {{ checked }}</p>{% endif %}
+{% if old %}<p class="notice" role="note"><strong>รุ่นเก่า รุ่นที่ {{ row.version }}</strong> เก็บไว้ให้ทีมงานตรวจย้อนหลังเท่านั้น ผู้อ่านเห็นรุ่นล่าสุด</p>{% endif %}
+{{ body }}
+{% endblock %}

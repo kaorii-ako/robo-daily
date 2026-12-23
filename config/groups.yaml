@@ -1,0 +1,128 @@
+approved_by_investment_team: false
+groups:
+  - id: asset_global_equity
+    level: asset
+    name_th: หุ้นโลก
+    parent:
+    proxy: {symbol: ACWI, currency: USD, return_type: total}
+    benchmark:
+  - id: asset_bonds
+    level: asset
+    name_th: ตราสารหนี้สหรัฐฯ
+    parent:
+    proxy: {symbol: AGG, currency: USD, return_type: total}
+    benchmark:
+  - id: asset_thai_bonds
+    level: asset
+    name_th: ตราสารหนี้ไทย
+    parent:
+    proxy: {symbol: ABFTH.BK, currency: THB, return_type: total}
+    benchmark:
+  - id: asset_oil
+    level: asset
+    name_th: น้ำมัน
+    parent:
+    proxy: {symbol: BNO, currency: USD, return_type: total}
+    benchmark:
+  - id: asset_gold
+    level: asset
+    name_th: ทองคำ
+    parent:
+    proxy: {symbol: GLD, currency: USD, return_type: total}
+    benchmark:
+  - id: index_sp500
+    level: index
+    name_th: S&P 500
+    parent: asset_global_equity
+    proxy: {symbol: SPY, currency: USD, return_type: total}
+    benchmark: ACWI
+  - id: index_nasdaq100
+    level: index
+    name_th: Nasdaq-100
+    parent: asset_global_equity
+    proxy: {symbol: QQQ, currency: USD, return_type: total}
+    benchmark: ACWI
+    weights: {fund: QQQ, max_age_days: 45, members_changed: 2026-12-21, source: https://mondovisione.com/news/nasdaq-announces-annual-reconstitution-of-the-nasdaq100-index-20261212/}
+  - id: index_nasdaq_composite
+    level: index
+    name_th: Nasdaq Composite
+    parent: asset_global_equity
+    proxy: {symbol: ONEQ, currency: USD, return_type: total}
+    benchmark: ACWI
+  - id: index_set50
+    level: index
+    name_th: SET50
+    parent: asset_global_equity
+    proxy: {symbol: TDEX.BK, currency: THB, return_type: total}
+    benchmark:
+    funds: {url: https://www.robowealth.co.th/funds/market/thailand, checked_on: }
+  - id: theme_semiconductors
+    level: theme
+    name_th: ชิปและเซมิคอนดักเตอร์
+    parent: asset_global_equity
+    proxy: {symbol: SMH, currency: USD, return_type: total}
+    benchmark: ACWI
+    holdings: {fund: SMH}
+    funds: {url: https://www.robowealth.co.th/funds/theme/semiconductors, checked_on: }
+  - id: theme_chip_equipment
+    level: theme
+    name_th: เครื่องจักรผลิตชิป
+    parent: theme_semiconductors
+    proxy: {basket_from: SMH, currency: USD, return_type: total}
+    benchmark: ACWI
+    holdings: {fund: SMH, symbols: [ASML, KLAC, LRCX, AMAT, TER]}
+  - id: theme_china_chips
+    level: theme
+    name_th: ผู้ผลิตชิปจีน
+    parent: theme_semiconductors
+    proxy: {symbol: 3191.HK, currency: HKD, return_type: total}
+    benchmark: ACWI
+  - id: theme_ai
+    level: theme
+    name_th: AI และดาต้าเซ็นเตอร์
+    parent: asset_global_equity
+    proxy: {symbol: AIQ, currency: USD, return_type: total}
+    benchmark: ACWI
+    funds: {url: https://www.robowealth.co.th/funds/theme/ai-robotics, checked_on: }
+  - id: theme_cyber
+    level: theme
+    name_th: ไซเบอร์ซีเคียวริตี
+    parent: asset_global_equity
+    proxy: {symbol: CIBR, currency: USD, return_type: total}
+    benchmark: ACWI
+    funds: {url: https://www.robowealth.co.th/funds/theme/cyber-security, checked_on: }
+  - id: theme_defense
+    level: theme
+    name_th: การป้องกันประเทศ
+    parent: asset_global_equity
+    proxy: {symbol: ITA, currency: USD, return_type: total}
+    benchmark: ACWI
+    funds: {url: https://www.robowealth.co.th/funds/theme/defense, checked_on: }
+  - id: theme_uranium
+    level: theme
+    name_th: นิวเคลียร์และยูเรเนียม
+    parent: asset_global_equity
+    proxy: {symbol: URA, currency: USD, return_type: total}
+    benchmark: ACWI
+    funds: {url: https://www.robowealth.co.th/funds/theme/energy, checked_on: }
+  - id: theme_gold_miners
+    level: theme
+    name_th: เหมืองทองคำ
+    parent: asset_global_equity
+    proxy: {symbol: GDX, currency: USD, return_type: total}
+    benchmark: ACWI
+    funds: {url: https://www.robowealth.co.th/funds/theme/gold, checked_on: }
+  - id: theme_copper_miners
+    level: theme
+    name_th: เหมืองทองแดง
+    parent: asset_global_equity
+    proxy: {symbol: COPX, currency: USD, return_type: total}
+    benchmark: ACWI
+    funds: {url: https://www.robowealth.co.th/funds/theme/mining, checked_on: }
+  - id: theme_biotech
+    level: theme
+    name_th: ไบโอเทค
+    parent: asset_global_equity
+    proxy: {symbol: IBB, currency: USD, return_type: total}
+    benchmark: ACWI
+    funds: {url: https://www.robowealth.co.th/funds/theme/health, checked_on: }

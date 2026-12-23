@@ -1,0 +1,14 @@
+{% import "_parts.html" as parts %}
+<article class="weekly">
+<div class="lead"><p class="meta">ฉบับประจำสัปดาห์ ถึงวันที่ {{ day }}</p><h1>กลุ่มและกองทุนที่ควรรู้ประจำสัปดาห์</h1></div>
+{% if stories %}<section class="card summary"><h2>เรื่องสำคัญของสัปดาห์</h2><ol>{% for s in stories %}<li><strong>{{ s.title }}</strong> {{ s.what }}</li>{% endfor %}</ol></section>{% endif %}
+{% for name, rows in spans %}<section class="card"><h2>{{ name }}</h2>
+{% for x in rows %}<div class="effect"><h3>{{ x.group }}</h3><div class="chips">{% if x.level %}<span class="level {{ x.warning }}">{{ x.level }}</span>{% endif %}<span class="chip">{{ x.direction_th }}</span><span class="chip">ความมั่นใจ{{ x.confidence }}</span></div>
+<p>{{ x.mechanism }}</p><p><strong>เหตุผลแย้ง:</strong> {{ x.counter }}</p></div>
+{% else %}<p>สัปดาห์นี้ยังไม่มีเรื่องที่มีหลักฐานพอสำหรับช่วงเวลานี้</p>{% endfor %}</section>{% endfor %}
+{% if moves %}<section class="card"><h2>กลุ่มที่ขึ้นและลงในสัปดาห์ล่าสุดที่จบแล้ว</h2>
+{% for name, rows in (("ขึ้น", moves.up), ("ลง", moves.down)) if rows %}<h3>{{ name }}</h3><ul class="moves">{% for m in rows %}<li>{{ m.name }} <span class="{{ "up" if m.value > 0 else "down" }}">{{ m.shown }}</span></li>{% endfor %}</ul>{% endfor %}
+<p class="meta">วัดจากกองทุน ETF ตัวแทน {{ moves.total }} กลุ่ม รวมเงินปันผล ในสกุลเงินของแต่ละกองทุน จากราคาปิด {{ moves["from"] }} ถึง {{ moves.to }} ข้อมูล Yahoo Finance แหล่งเดียว เป็นบริบทเท่านั้น</p></section>{% endif %}
+<section class="card"><h2>กองทุนที่เกี่ยวข้อง</h2><p>กองทุนที่ถือสินทรัพย์ในกลุ่มข้างต้นอาจได้รับผลต่างกันตามสัดส่วนที่ถือ ดูสัดส่วนล่าสุดได้จากหนังสือชี้ชวนและรายงานของแต่ละกองทุน</p></section>
+</article>
+{{ parts.sources(citations, true) }}

@@ -87,6 +87,26 @@ def wrong_direction(text, facts):
     return found
 
 
+INDEX_NAMES = re.compile(r"Nasdaq-100|Nasdaq Composite|QQQ|S&P 500 แบบถ่วงน้ำหนักเท่ากัน|S&P 500|SET50|SET(?: Index)?(?![A-Za-z])|Dow Jones|Russell 2000|PHLX Semiconductor")
+LOOSE_NAMES = re.compile(r"nasdaq(?!-100(?!\d)| composite)|แนสแด[็]?[กค]|เอสแอนด์พี|s&p(?! 500(?!\d)| global ratings)", re.I)
+
+
+def index_name(text):
+    names = [match[0].removesuffix(" Index") for match in INDEX_NAMES.finditer(text)]
+    return names[-1] if names else None
+
+
+def wrong_names(text, facts):
+    found, said, last = [f"เขียนชื่อดัชนีไม่ครบ “{m[0]}”" for m in LOOSE_NAMES.finditer(text)], None, 0
+    for match in PLACEHOLDER.finditer(text):
+        said, last = index_name(text[last:match.start()]) or said, match.end()
+        fact = facts.get(int(match[1]))
+        real = index_name(fact.label) if fact and fact.value_type == "number" else None
+        if real and said != real:
+            found.append(f"ตัวเลข {display(fact)} เป็นของ {real} แต่ข้อความเขียนว่า {said or 'ไม่ได้บอกชื่อดัชนี'}")
+    return found
+
+
 @cache
 def dictionary():
     return thai_words()
@@ -159,10 +179,6 @@ def disclosure(model, text):
         if model.lower().startswith(maker) and any(name.lower() in text.lower() for name in spec["names"]):
             return spec["text"]
     return None
-
-
-def check_view(view):
-    return [] if any(block["text"].strip() for block in view) else ["มุมมองของ Robowealth: รอทีมจัดการลงทุน"]
 
 
 def spelling_notes(text):

@@ -1,0 +1,21 @@
+EXCERPTS from company filings on SEC EDGAR, read on 23 December 2026. Rows are copied as filed.
+
+NVIDIA Corporation, Form 10-Q for the quarter ended October 25, 2026, filed December 9, 2026
+Three Months Ended Nine Months Ended
+Oct 25, 2026 Oct 26, 2025 Oct 25, 2026 Oct 26, 2025
+China (including Hong Kong) (4) 11,050 2,973 23,480 16,617
+Total revenue $ 115,844 $ 57,006 $ 293,681 $ 147,811
+In November 2026, we announced that we are no longer shipping H200s into the China market. At present, we are not pursuing licenses to ship a successor to the H200 into the China market.
+Export controls and other restrictions targeting GPUs and semiconductors associated with AI, which have been imposed and are likely to be more restrictive, would further limit our ability to export our technology, products, or services, creating a competitive disadvantage for us and negatively impacting our business and financial results.
+
+KLA Corporation, Form 10-Q for the quarter ended September 30, 2026, filed October 29, 2026
+(Dollar amounts in thousands) September 30, 2026 September 30, 2025
+China $ 1,425,744 34.5 % $ 1,267,156 39.5 % $ 158,588 13 %
+
+Lam Research Corporation, Form 10-Q for the quarter ended September 27, 2026, filed October 22, 2026
+Revenue in China, which includes global customers and domestic Chinese customers with manufacturing facilities in China, represented approximately 35%, 34%, and 34% of our total revenue for the three months ended September 27, 2026 and fiscal years 2026 and 2025, respectively.
+In recent years, these actions have included an expansion of export license requirements imposed by the U.S. government, which have limited the market for our products, adversely impacted our revenues, and increased our exposure to foreign competition, and could potentially do so to an even greater extent in the future.
+
+Applied Materials, Inc., Form 10-K for the fiscal year ended October 25, 2026, filed December 11, 2026
+(In millions, except percentages)
+China $ 9,330 27% $ 8,529 30% 9 %

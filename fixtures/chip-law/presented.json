@@ -1,0 +1,438 @@
+{
+ "note": "Bills with a 'Presented to President' action, read from the U.S. House FloorCast data",
+ "read_at": "2026-12-23T03:31:32Z",
+ "bills": [
+  {
+   "bill": "119HJRES210",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HJRES213",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR1008",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR1009",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR11270",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR1372",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR1431",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR1493",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR152",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR1612",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR1681",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR1706",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR1830",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR1993",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR2175",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR2247",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR226",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR2280",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR2466",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR2480",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR2493",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR2785",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR2916",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR323",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR3350",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR3393",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR3491",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR4284",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR4382",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR4463",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR4635",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR4662",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR4707",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR5058",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR5362",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR5517",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR5682",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR5773",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR5831",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR6007",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR6020",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR6247",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR6310",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR6317",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR6392",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR6808",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR6869",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR6995",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR7618",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR7809",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR7934",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR7954",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR8463",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR8658",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR9327",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR9416",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR9489",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S1051",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S1092",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S1112",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S1135",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S1157",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S1377",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S1510",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S1744",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S1759",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S1939",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S2245",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S2273",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S2339",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S2437",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S252",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S2563",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S2666",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S2682",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S2754",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S2887",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S289",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S2933",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S2934",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S3175",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S3219",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S3257",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S3258",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S3296",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S3321",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S3798",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S380",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S388",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S3897",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S4009",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S432",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S4394",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S4395",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S4460",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S4631",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S4850",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S494",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S5848",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S5948",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S5985",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S6019",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S645",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S675",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S861",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119S921",
+   "presented": "2026-12-18"
+  },
+  {
+   "bill": "119HR8481",
+   "presented": "2026-12-21"
+  },
+  {
+   "bill": "119HR9237",
+   "presented": "2026-12-21"
+  }
+ ]
+}

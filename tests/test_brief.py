@@ -1,13 +1,15 @@
 import re
+from html import unescape
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
+from conftest import client, hidden
 from rw import brief, checks, snapshot, verify
 from rw import facts as fact_store
 from rw.config import ROOT
-from rw.db import Text, session
+from rw.db import Fact, FactInput, FactSource, Text, session
 from rw.sources.base import Observation, Result
 from rw.write import common, story
 from rw.write.common import Block
@@ -33,7 +35,7 @@ def rows(home, request):
     brief.load_text(request.param)
     fact_store.store(DAY)
     with session() as db:
-        return fact_store.edition_facts(db, DAY)[1]
+        return fact_store.edition_facts(db, DAY, everything=True)[1]
 
 
 def one(rows, key):
@@ -129,7 +131,7 @@ def body(text):
     return Block(kind="fact", text=text, fact_ids=[1])
 
 
-def test_model_cannot_write_the_view_and_advice_never_reaches_a_page(rows, monkeypatch):
+def test_model_cannot_write_the_view_and_advice_never_reaches_a_page(rows, people, monkeypatch):
     assert "view" not in story.Draft.model_fields
     assert "view" not in str(Block.model_json_schema())
     prompts = []
@@ -141,29 +143,24 @@ def test_model_cannot_write_the_view_and_advice_never_reaches_a_page(rows, monke
 
     monkeypatch.setattr(common, "generate", fake)
     problems = story.write(DAY, "retail")
-    assert any("DEMOGOLDH" in p for p in problems) and any("รอทีมจัดการลงทุน" in p for p in problems)
+    assert any("DEMOGOLDH" in p for p in problems)
     assert "DEMOGOLDH" not in prompts[0] and "ideas" not in prompts[0]
     with session() as db:
         assert db.scalar(select(Text)).view == []
-    from rw.web import app
-
-    client = TestClient(app)
-    feed = client.get(f"/preview/{DAY}").text
-    check = client.get(f"/preview/{DAY}/check").text
-    before, panel = check.split("ภายในเท่านั้น</h2>")
+    reviewer = client("ผู้ตรวจ")
+    feed = reviewer.get(f"/preview/{DAY}").text
+    check = reviewer.get(f"/preview/{DAY}/check").text
     for word in ("DEMO-CYBERFUND", "DEMOCY-D", "Sample idea three, do not add"):
-        assert word not in feed and word not in before
-        assert word in panel.split("รายการทั้งหมด")[0] and word not in panel.split("รายการทั้งหมด")[1]
+        assert word not in feed and word not in check
 
 
-def test_import_form(home):
-    from rw.web import app
-
-    client = TestClient(app, follow_redirects=False)
+def test_import_form(people):
+    reviewer = client("ผู้ตรวจ")
+    csrf = hidden(reviewer.get("/import"))
     snapshot.collect(DAY, {"m": market})
-    assert client.post("/import", data={"text": SAMPLE}, headers={"origin": "https://evil.example"}).status_code == 403
-    assert client.post("/import", data={"text": " "}).status_code == 400
-    done = client.post("/import", data={"text": SAMPLE})
+    assert reviewer.post("/import", data={**csrf, "text": SAMPLE}, headers={"origin": "https://evil.example"}).status_code == 403
+    assert reviewer.post("/import", data={**csrf, "text": " "}).status_code == 400
+    done = reviewer.post("/import", data={**csrf, "text": SAMPLE})
     assert done.status_code == 303 and done.headers["location"] == f"/preview/{DAY}/check"
 
 
@@ -171,6 +168,99 @@ def test_disclosure_when_the_story_is_about_the_model_maker():
     assert "Alphabet" in checks.disclosure("gemini-3.8-flash", "Alphabet เปิดตัวโมเดลใหม่")
     assert checks.disclosure("Qwen3.5-9B-Q4_K_M", "Alphabet เปิดตัวโมเดลใหม่") is None
     assert checks.disclosure("gemini-3.8-flash", "พันธบัตรสหรัฐฯ") is None
+
+
+def test_claims_without_a_source_are_blocked_from_every_page(rows, people):
+    with session() as db:
+        kept = fact_store.edition_facts(db, DAY)[1]
+        blocked = [f for f in rows if f.id not in {k.id for k in kept}]
+        assert len(blocked) > 50 and {(f.kind, f.source_url) for f in blocked} == {("briefing", None)}
+        assert not fact_store.unsourced(db, kept)
+        for fact in kept:
+            if fact.kind in ("calculated", "hypothetical"):
+                assert fact.formula and db.scalars(select(FactInput).where(FactInput.fact_id == fact.id)).all()
+    shown = client("ผู้ตรวจ")
+    pages = "".join(shown.get(path).text for path in (f"/preview/{DAY}", f"/preview/{DAY}/check"))
+    kept_text = " ".join(f"{f.label} {f.value}" for f in kept)
+    alone = [f.value for f in blocked if len(f.value) > 30 and f.value not in kept_text]
+    assert len(alone) > 20 and not [v for v in alone if v in unescape(pages)]
+    assert f"ซ่อน {len(blocked)} รายการ" in pages
+
+
+def test_a_calculated_fact_needs_a_formula_and_sourced_inputs(home):
+    with session() as db:
+        base, bare = [Fact(key=k, label=k, statement=k, kind="briefing", value_type="number", value="1", unit="pct", period="2026-12-21", as_of="2026-12-21", source_name="x") for k in "ab"]
+        good, wrong = [Fact(key=k, label=k, statement=k, kind="calculated", value_type="number", value="1", unit="pct", period="2026-12-21", as_of="2026-12-21", source_name="x", formula="a") for k in "cd"]
+        db.add_all([base, bare, good, wrong])
+        db.flush()
+        db.add(FactSource(fact_id=base.id, source_id=fact_store.source_for(db, "BLS", "https://www.bls.gov/x", DAY).id, supports=1))
+        fact_store.connect_inputs(db, good, [base.id])
+        fact_store.connect_inputs(db, wrong, [base.id, bare.id])
+        db.flush()
+        assert fact_store.unsourced(db, [base, bare, good, wrong]) == {bare.id, wrong.id}
+        good.formula = None
+        with pytest.raises(IntegrityError):
+            db.flush()
+        db.rollback()
+
+
+SET = {"key": "px.^SET.BK", "label": "SET", "kind": "observed", "value_type": "number", "unit": "index", "period": "2026-12-21", "source_name": "Yahoo Finance", "source_url": "https://finance.yahoo.com/x"}
+
+
+def news(value, number, key="px.^SET.BK"):
+    return SET | {"key": f"brief.{key}", "match": key, "kind": "briefing", "value": value, "unit": "index" if key.startswith("px") else "move", "moment": "close", "rough": False, "tier": "news",
+                  "source_name": f"n{number}", "source_url": f"https://{('www.bangkokpost.com', 'www.nationthailand.com', 'www.kaohooninternational.com')[number]}/x"}
+
+
+def test_the_exchange_beats_news_reports(monkeypatch):
+    monkeypatch.setattr(verify, "evidence_rows", lambda: [])
+    exchange = SET | {"value": "1451.74", "previous": "1441.21", "source_name": "SET", "source_url": "https://www.set.or.th/x"}
+    verify.run([exchange, *(news("1441.74", n) for n in range(3))], {"points": []})
+    assert exchange["status"] == "confirmed"
+
+
+def test_previous_close_plus_change_must_equal_the_close(monkeypatch):
+    monkeypatch.setattr(verify, "evidence_rows", lambda: [])
+    ours, wrong = SET | {"value": "1451.74", "previous": "1441.21"}, news("1441.74", 2)
+    verify.run([ours, wrong, news("0.73", 2, "mv.^SET.BK")], {"points": []})
+    assert ours["status"] != "conflict" and wrong["status"] == "conflict"
+    rounded = news("1441.7", 2) | {"value": "1451.7"}
+    verify.run([SET | {"value": "1451.74", "previous": "1441.21"}, rounded, news("0.7", 2, "mv.^SET.BK")], {"points": []})
+    assert rounded["status"] != "conflict"
+    ours = SET | {"value": "1451.74", "previous": None}
+    verify.run([ours, news("1441.74", 2)], {"points": []})
+    assert ours["status"] == "conflict"
+
+
+def test_a_hand_entered_close_that_does_not_add_up_is_refused(monkeypatch):
+    from datetime import datetime
+
+    from rw.sources import csv_import
+
+    row = {"date": "2026-12-21", "close": "1451.74", "previous_close": "1441.21", "change": "10.53", "source_name": "SET", "source_url": "https://www.set.or.th/x"}
+    for change, count in (("10.53", 1), ("0.53", 0)):
+        monkeypatch.setattr(csv_import, "read", lambda name: [row | {"change": change}] if name == "set_close.csv" else [])
+        found = csv_import.fetch(datetime(2026, 12, 22, 8))
+        assert len(found.observations) == count and len(found.gaps) == 1 - count
+
+
+def test_todays_close_is_used_when_the_daily_row_is_still_empty():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    import pandas
+
+    from rw.sources import yfinance
+
+    zone = ZoneInfo("America/New_York")
+    days = pandas.DatetimeIndex([datetime(2026, 12, d, tzinfo=zone) for d in (21, 22)])
+    for hour, expected in ((16, 443.85), (12, None)):
+        class Ticker:
+            def get_history_metadata(self):
+                return {"regularMarketTime": pandas.Timestamp(datetime(2026, 12, 22, hour, tzinfo=zone)), "regularMarketPrice": 443.85}
+
+        last = yfinance.fill_last(pandas.DataFrame({"Close": [465.93, float("nan")]}, index=days), Ticker(), "US").Close.iloc[-1]
+        assert last == expected if expected else last != last
 
 
 def test_dividends_do_not_look_like_a_fall(monkeypatch):

@@ -10,10 +10,13 @@ class Settings:
     min_days_down: int = 10
     min_drawdown: float = 0.08
     min_drop_in_sigmas: float = 1.5
+    sigma_days_cap: int = 20
     slowing_days: int = 3
     turned_days: int = 3
     max_days_to_flat: float = 10.0
     memory_days: int = 20
+    sigma_window: int = 60
+    min_history: int = 60
 
 
 def derivatives(close, window):
@@ -50,15 +53,15 @@ def analyse(close, settings=Settings()):
             "days_to_flat": None,
         }
         rows.append(row)
-        if i < max(s.window + s.slowing_days, 60):
+        if i < max(s.window + s.slowing_days, s.min_history, s.sigma_window):
             continue
         start = max(0, i - s.peak_lookback + 1)
         segment = close[start : i + 1]
         peak = start + len(segment) - 1 - int(np.argmax(segment[::-1]))
         days_down = i - peak
         drawdown = close[i] / close[peak] - 1
-        sigma = returns[i - 59 : i + 1].std(ddof=1)
-        needed = max(s.min_drawdown, s.min_drop_in_sigmas * sigma * np.sqrt(max(days_down, 1)))
+        sigma = returns[i - s.sigma_window + 1 : i + 1].std(ddof=1)
+        needed = max(s.min_drawdown, s.min_drop_in_sigmas * sigma * np.sqrt(min(max(days_down, 1), s.sigma_days_cap)))
         real_fall = days_down >= s.min_days_down and -drawdown >= needed
         if real_fall:
             last_fall = i

@@ -27,7 +27,7 @@ Rationale: the reader decides, and advice is a regulated activity.
 
 Nothing publishes without a recorded approval by a named person. The Robowealth view MUST be
 written by a person on the management team. The AI MUST NOT write, guess or complete it, and an empty view
-blocks publication. Any edit after approval MUST return the item to draft and mark dependent video as outdated.
+is hidden. Any edit after approval MUST return the item to draft and mark dependent video as outdated.
 
 ### IV. Respect Sources
 
@@ -57,7 +57,7 @@ failing MUST be reported plainly.
 ## Product Constraints
 
 All reader-facing text is Thai. Pages are designed for mobile first. Every page and video shows the risk
-disclaimer, the AI-assistance label and the data's as-of time. There are no user accounts and no
+disclaimer, the AI-assistance label and the data's as-of time. Staff sign in with individual accounts, and there is no
 personalisation. The content API stays separate from the demo pages. Secrets live only in `.env`.
 
 ## Development Workflow
@@ -73,4 +73,4 @@ change and updates to affected documents. Removing or redefining a principle is 
 is minor, and rewording is a patch. Each phase review checks compliance, and any exception is recorded in
 the plan's Complexity Tracking table.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-22
+**Version**: 3.0.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-23

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts %}
+{% block switch %}<nav class="switch" aria-label="เลือกฉบับ">{% for key, name in (("retail", "รายย่อย"), ("institutional", "สถาบัน")) %}<a href="/events/{{ slug }}?audience={{ key }}"{% if key == audience %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>{% endblock %}
+{% block content %}
+{{ parts.approved(approval) }}
+<p class="meta">ตรวจสถานะล่าสุดเมื่อ {{ checked }}</p>
+{{ body }}
+<section class="card internal"><h2>สำหรับผู้ตรวจ</h2>
+<p>รุ่น {{ version }} รหัสเนื้อหา <code>{{ content_hash[:12] }}</code></p>
+{% if blocked %}<h3>ผลกระทบที่ซ่อนไว้</h3><ul>{% for b in blocked %}<li>{{ b.code }}: {{ b.reason }}</li>{% endfor %}</ul>{% endif %}
+{{ parts.history(history.versions, history.note) }}
+{{ parts.approve("/events/%s/approve"|format(slug), content_hash, problems, approval) }}</section>
+{% endblock %}

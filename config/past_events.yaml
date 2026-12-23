@@ -1,0 +1,8 @@
+chip_rules:
+  event: us-chip-export-bill
+  title_th: กฎคุมส่งออกชิปขั้นสูงของสหรัฐฯ ในอดีต
+  rule_th: กฎของสำนักงาน BIS ในราชกิจจานุเบกษาสหรัฐฯ (Federal Register) ที่ชื่อกฎกล่าวถึงชิปขั้นสูง การผลิตชิป หรือ AI ตั้งแต่ปี 2561 นับทั้งกฎที่เข้มขึ้น ผ่อนลง และแก้ไขรายละเอียด กฎที่ยื่นวันเดียวกันนับเป็นครั้งเดียว ไม่นับกฎที่เพิ่มรายชื่อเฉพาะบริษัท
+  search: {agency: industry-and-security-bureau, term: semiconductor China, from: "2018-01-01"}
+  title: "Advanced Computing|Semiconductor Manufacturing|Artificial Intelligence|Advanced Semiconductors"
+  action: "^(Interim )?final rule"
+  nodes: [theme_semiconductors, theme_chip_equipment, theme_china_chips]

@@ -3,7 +3,7 @@ from datetime import datetime, time, timedelta
 import yfinance
 
 from rw.config import load
-from rw.sources.base import Observation, Result, SourceUnavailable
+from rw.sources.base import Observation, Result, SourceUnavailable, now
 
 
 def instruments():
@@ -28,9 +28,31 @@ def closed_sessions(history, market, until):
     return history[done]
 
 
-def fetch_one(symbol):
+def fill_last(history, ticker, market):
+    if market == "ALWAYS" or history.empty or history.Close.iloc[-1] == history.Close.iloc[-1]:
+        return history
+    about = ticker.get_history_metadata()
+    at = about.get("regularMarketTime")
+    if hasattr(at, "date") and at.date() == history.index[-1].date() and at.time() >= time.fromisoformat(load("instruments")["close_times"][market]):
+        history.loc[history.index[-1], "Close"] = about["regularMarketPrice"]
+    return history
+
+
+def closing(stamp, market):
+    hour = load("instruments")["close_times"][market]
+    return datetime.combine(stamp.date(), time.fromisoformat(hour), stamp.tzinfo).isoformat() if hasattr(stamp, "date") else f"{stamp}T{hour}:00+07:00"
+
+
+def kind(market, history):
+    if market == "ALWAYS":
+        return {"price_type": "delayed", "price_time": now().isoformat(timespec="seconds")}
+    return {"price_type": "official_close", "price_time": closing(history.index[-1], market)}
+
+
+def fetch_one(symbol, market):
     ticker = yfinance.Ticker(symbol)
     history = ticker.history(period="3mo", auto_adjust=True)
+    history = fill_last(history, ticker, market)
     previous = None
     if len(history) == 1:
         try:
@@ -45,7 +67,7 @@ def fetch(until):
 
     result, entries, last_only = Result(), list(instruments()), []
     with ThreadPoolExecutor(8) as pool:
-        jobs = [(entry, pool.submit(fetch_one, entry[0])) for entry in entries]
+        jobs = [(entry, pool.submit(fetch_one, entry[0], entry[3]["market"])) for entry in entries]
     for (symbol, label, _, spec), job in jobs:
         try:
             history, previous = job.result()
@@ -58,7 +80,7 @@ def fetch(until):
         except Exception as error:
             result.gaps.append(f"Yahoo Finance: {label} ({str(error)[:80]})")
             continue
-        days = [(stamp.date().isoformat(), float(row.Close), float(row.Volume)) for stamp, row in history.iterrows()]
+        days = [(stamp.date().isoformat(), float(row.Close), float(row.Volume) if row.Volume == row.Volume else None) for stamp, row in history.iterrows()]
         result.points += [{"series": f"px.{symbol}", "day": d, "value": v, "volume": q} for d, v, q in days]
         if len(days) > 1:
             previous = days[-2][1]
@@ -73,6 +95,7 @@ def fetch(until):
                 source="yfinance",
                 url=page(symbol),
                 previous=repr(round(previous, 4)) if previous else None,
+                **kind(spec["market"], history),
             )
         )
         if len(days) == 1:
@@ -84,7 +107,7 @@ def fetch(until):
             continue
         result.points.append({"series": f"px.{symbol}", "day": thai_days[-1], "value": previous, "volume": None})
         result.observations.append(
-            Observation(f"px.{symbol}", label, repr(round(previous, 4)), spec["unit"], thai_days[-1], "yfinance", page(symbol))
+            Observation(f"px.{symbol}", label, repr(round(previous, 4)), spec["unit"], thai_days[-1], "yfinance", page(symbol), price_type="official_close", price_time=closing(thai_days[-1], "BK"))
         )
         result.gaps.append(f"Yahoo Finance: {label} มีเพียงราคาปิดล่าสุด ยังคำนวณการเปลี่ยนแปลงและวาดกราฟไม่ได้")
     if not result.observations:

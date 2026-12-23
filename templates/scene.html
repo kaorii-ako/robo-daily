@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><link rel="stylesheet" href="{{ static }}/theme.css">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { width: 1920px; height: 1080px; overflow: hidden; background: var(--page); color: var(--heading); font-family: var(--font); }
+header { height: 92px; padding: 0 72px; display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 2px solid var(--line); font-size: 28px; }
+header b { color: var(--brand); font-size: 34px; } .test { background: var(--warn-soft); color: var(--warn); padding: 6px 22px; border-radius: 10px; font-weight: 600; }
+.bar { display: flex; gap: 10px; padding: 18px 72px 0; height: 62px; } .bar i { flex: 1; height: 8px; border-radius: 4px; background: #cddaf8; } .bar i.on { background: var(--brand); }
+main { height: 666px; padding: 20px 72px 0; overflow: hidden; }
+h1 { font-size: 50px; line-height: 1.35; font-weight: 700; margin-bottom: 20px; }
+.open { height: 640px; background: var(--navy); border-radius: 28px; padding: 90px; color: #fff; display: flex; flex-direction: column; justify-content: center; } .open h1 { font-size: 72px; color: #fff; } .open p { font-size: 38px; color: #a9c0ff; margin-bottom: 26px; }
+ul { list-style: none; padding: 0; display: grid; gap: 14px; } li { background: #fff; border: 2px solid var(--line); border-radius: 20px; padding: 14px 32px; font-size: 34px; line-height: 1.45; }
+li.now, tr.now td { border-color: var(--brand); background: #f3f7ff; box-shadow: inset 8px 0 0 var(--brand); }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 20px; overflow: hidden; } td { font-size: 34px; padding: 9px 32px; border-bottom: 2px solid var(--line); } td:not(:first-child) { text-align: right; font-weight: 600; } tr.now td { box-shadow: none; } tr.now td:first-child { box-shadow: inset 8px 0 0 var(--brand); }
+.up { color: var(--up); } .down { color: var(--down); }
+.chips { display: flex; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; } .chips span { background: var(--warn-soft); color: var(--warn); font-size: 27px; font-weight: 600; padding: 6px 20px; border-radius: 10px; }
+.caption { position: absolute; left: 72px; right: 72px; bottom: 98px; height: 146px; background: var(--navy); color: #fff; border-radius: 20px; font-size: 40px; line-height: 1.45; text-wrap: balance; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px 48px; overflow: hidden; }
+footer { position: absolute; left: 72px; right: 72px; bottom: 18px; height: 66px; display: flex; justify-content: space-between; gap: 40px; font-size: 24px; line-height: 1.35; color: #3f4753; } footer span:last-child { text-align: right; white-space: nowrap; flex-shrink: 0; }
+</style></head><body>
+<header><b>Robowealth</b><span>{{ scene.chapter }} | {{ day }}</span><span class="test">{{ label }}</span></header>
+<div class="bar">{% set here = chapters.index(scene.chapter) %}{% for c in chapters %}<i{% if loop.index0 <= here %} class="on"{% endif %}></i>{% endfor %}</div>
+<main>{% if scene.kind == "open" %}<div class="open"><p>สรุปข่าวเช้านี้ {{ day }}</p><h1>{{ scene.title }}</h1></div>
+{% else %}<div id="fit"><h1>{{ scene.title }}</h1>{% if scene.chips %}<div class="chips">{% for c in scene.chips %}<span>{{ c }}</span>{% endfor %}</div>{% endif %}
+{% if scene.kind == "table" %}<table>{% for r in scene.rows %}<tr{% if loop.index0 == shot.row %} class="now"{% endif %}><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td class="{{ "" if "ลด=" in r[0] else "up" if r[2].startswith("+") else "down" if r[2][0] in "-−" else "" }}">{{ r[2] }}</td><td>{{ r[3] }}</td></tr>{% endfor %}</table>
+{% else %}<ul>{% for r in scene.rows %}<li{% if loop.index0 == shot.row %} class="now"{% endif %}>{{ r }}</li>{% endfor %}</ul>{% endif %}</div>{% endif %}</main>
+<div class="caption">{{ shot.caption }}</div>
+<footer><span>{% if scene.sources %}แหล่งข้อมูล: {{ scene.sources[:5]|join(", ") }}{% if scene.sources|length > 5 %} และอื่น ๆ รวม {{ scene.sources|length }} แหล่ง{% endif %} ข้อมูลฉบับวันที่ {{ day }}{% endif %}</span><span>ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน<br>{{ sound }}</span></footer>
+</body></html>

@@ -24,6 +24,8 @@ infoquest:
   licence_status: demo_only
   terms_url: https://www.infoquest.co.th/
   feed: https://www.infoquest.co.th/feed
+  search: "https://www.infoquest.co.th/?s={query}&feed=rss2"
+  queries: [กนง., เฟด, เงินเฟ้อ, อิหร่าน, ส่งออกชิป, อันดับเครดิต, ภาษีนำเข้า]
 kaohoon:
   name: Kaohoon International
   licence_status: demo_only
@@ -34,6 +36,43 @@ cnbc_economy:
   licence_status: demo_only
   terms_url: https://www.nbcuniversal.com/terms
   feed: https://www.cnbc.com/id/20910258/device/rss/rss.html
+cnbc_world:
+  name: CNBC World
+  licence_status: demo_only
+  terms_url: https://www.nbcuniversal.com/terms
+  feed: https://www.cnbc.com/id/100727362/device/rss/rss.html
+cnbc_energy:
+  name: CNBC Energy
+  licence_status: demo_only
+  terms_url: https://www.nbcuniversal.com/terms
+  feed: https://www.cnbc.com/id/19836768/device/rss/rss.html
+cnbc_tech:
+  name: CNBC Technology
+  licence_status: demo_only
+  terms_url: https://www.nbcuniversal.com/terms
+  feed: https://www.cnbc.com/id/19854910/device/rss/rss.html
+bot:
+  name: Bank of Thailand
+  licence_status: demo_only
+  terms_url: https://www.bot.or.th/en/terms-and-conditions.html
+  feed: https://www.bot.or.th/en.sitemap.xml
+  sitemap: "https://www\\.bot\\.or\\.th/en/news-and-media/news/mpc/news-(\\d{8})-\\w+\\.html"
+  headline: "Bank of Thailand Monetary Policy Committee decision"
+npr:
+  name: NPR
+  licence_status: demo_only
+  terms_url: https://www.npr.org/about-npr/179876898/terms-of-use
+  feed: https://feeds.npr.org/1006/rss.xml
+fmt:
+  name: Free Malaysia Today
+  licence_status: demo_only
+  terms_url: https://www.freemalaysiatoday.com/
+  feed: https://www.freemalaysiatoday.com/category/business/feed/
+bangkokpost:
+  name: Bangkok Post
+  licence_status: demo_only
+  terms_url: https://www.bangkokpost.com/
+  feed: https://www.bangkokpost.com/rss/data/business.xml
 cnbc_top:
   name: CNBC Top News
   licence_status: demo_only

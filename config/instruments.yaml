@@ -47,7 +47,37 @@ groups:
     unit: rate
     items: {"THB=X": บาทต่อดอลลาร์สหรัฐ, "JPY=X": เยนต่อดอลลาร์สหรัฐ, "DX-Y.NYB": ดัชนีดอลลาร์}
   crypto: {market: ALWAYS, unit: usd, items: {"BTC-USD": Bitcoin}}
+price_times:
+  US: [America/New_York, "16:00"]
+  ust: [America/New_York, "15:30"]
+  "BZ=F": [Europe/London, "19:30"]
+  "CL=F": [America/New_York, "14:30"]
+  "GC=F": [America/New_York, "13:30"]
+  "THB=X": [Europe/Berlin, "14:10"]
+  "^SET.BK": [Asia/Bangkok, "17:00"]
+reports:
+  - query: "ภาวะตลาดทองคำนิวยอร์ก"
+    zone: America/New_York
+    items: [{key: "px.GC=F", label: ทองคำ (ต่อออนซ์), unit: usd, shape: contract, name: COMEX, unit_th: ดอลลาร์/ออนซ์, price_type: settlement}]
+  - query: "ภาวะตลาดน้ำมัน"
+    zone: America/New_York
+    items:
+      - {key: "px.BZ=F", label: น้ำมันดิบเบรนท์ (ต่อบาร์เรล), unit: usd, shape: contract, name: BRENT\.X, unit_th: ดอลลาร์/บาร์เรล, price_type: settlement}
+      - {key: "px.CL=F", label: น้ำมันดิบ WTI (ต่อบาร์เรล), unit: usd, shape: contract, name: WTI\.X, unit_th: ดอลลาร์/บาร์เรล, price_type: settlement}
+  - query: "ภาวะตลาดหุ้นนิวยอร์ก"
+    zone: America/New_York
+    items:
+      - {key: "px.^GSPC", label: S&P 500, unit: index, shape: index, name: SP500\.X, price_type: official_close}
+      - {key: "px.^IXIC", label: Nasdaq Composite, unit: index, shape: index, name: NASDAQ\.X, price_type: official_close}
+  - query: "ภาวะตลาดเงินบาท"
+    zone: Asia/Bangkok
+    undated: true
+    items:
+      - {key: "px.^SET.BK", label: SET Index, unit: index, shape: index, name: ดัชนี SET, price_type: official_close}
+      - {key: "px.THB=X", label: บาทต่อดอลลาร์สหรัฐ, unit: rate, shape: rate, name: ปิดตลาดเย็นนี้, unit_th: บาท/ดอลลาร์, price_type: delayed, time: "^SET.BK"}
 fred:
+  SP500: {key: "px.^GSPC", label: S&P 500, unit: index}
+  NASDAQ100: {key: "px.^NDX", label: Nasdaq-100, unit: index}
   DFEDTARU: {label: กรอบบนดอกเบี้ยนโยบายเฟด, unit: pct}
   DFEDTARL: {label: กรอบล่างดอกเบี้ยนโยบายเฟด, unit: pct}
   T10YIE: {label: เงินเฟ้อคาดการณ์ 10 ปีของสหรัฐฯ, unit: pct}

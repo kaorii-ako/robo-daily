@@ -1,0 +1,9 @@
+[Unit]
+Description=Robowealth morning draft at 05:00 Thai time
+
+[Timer]
+OnCalendar=*-*-* 05:00:00 Asia/Bangkok
+Persistent=true
+
+[Install]
+WantedBy=timers.target

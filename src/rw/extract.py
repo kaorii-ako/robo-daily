@@ -54,8 +54,15 @@ def squash(text):
     return re.sub(r"[\s\u200b\"'“”‘’]+", "", text).lower()
 
 
+def article_page(url):
+    return BeautifulSoup(get(url).text, "html.parser")
+
+
 def article_text(url):
-    page = BeautifulSoup(get(url).text, "html.parser")
+    return text_of(article_page(url))
+
+
+def text_of(page):
     for junk in page(["script", "style", "nav", "footer", "aside", "form"]):
         junk.decompose()
     text = ""

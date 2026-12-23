@@ -1,9 +1,0 @@
-{% extends "base.html" %}
-{% block content %}
-<div class="lead"><h1>{{ t.name }}</h1><p>วันนี้บวก {{ t.up }} จาก {{ t.known }} ตัว ค่ากลาง <span class="{{ t.tone }}">{{ t.median }}</span>{% if t.mixed %} หุ้นในกลุ่มไปคนละทาง จึงควรดูรายตัว{% endif %}</p>
-<div class="chips">{% for key, name, count in t.states %}<span class="state {{ key }}">{{ name }} {{ count }}</span>{% endfor %}</div></div>
-<section class="card"><h2>หุ้นในกลุ่ม</h2><ul class="claims">{% for s in t.rows %}<li class="line"><a href="/preview/{{ day }}/stock/{{ s.slug }}?audience=retail"><strong>{{ s.symbol }}</strong> <span class="small">{{ s.name }}</span></a><span class="state {{ s.state }}">{{ s.state_name }}</span><span class="{{ s.tone }}">{{ s.move }}</span></li>{% endfor %}</ul>
-{% if t.missing %}<p class="gap">ข้อมูลไม่พอ: {{ t.missing|join(", ") }}</p>{% endif %}
-<p class="meta">{% if t.etf %}รายชื่อจากหุ้นที่ ETF {{ t.etf }} ถือมากที่สุด <a href="{{ t.source }}" target="_blank" rel="noopener noreferrer">Yahoo Finance</a> ยังไม่ครบทุกตัวในธีม{% else %}{{ t.note }}{% endif %}</p></section>
-<section class="card"><h2>กองทุนไทยในธีมนี้</h2><p><a href="{{ t.funds }}" target="_blank" rel="noopener noreferrer">ดูรายชื่อกองทุน{{ t.name }}</a></p><p class="meta">ลิงก์เพื่อหาข้อมูลต่อ ไม่ใช่คำแนะนำให้ซื้อ</p></section>
-{% endblock %}

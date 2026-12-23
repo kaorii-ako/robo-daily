@@ -5,8 +5,8 @@ briefing_page: false
 labels:
   disclaimer: การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจ ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน
   ai: จัดทำโดยใช้ AI ช่วยเขียน และต้องผ่านการอนุมัติจากทีมงานก่อนเผยแพร่
+  ai_public: จัดทำโดยใช้ AI ช่วยเขียน
   demo: ข้อมูลสำหรับสาธิตเท่านั้น
-  view_empty: รอทีมจัดการลงทุน
   internal: ภายในเท่านั้น
   not_found: ไม่พบข้อมูล
 lengths:
@@ -16,6 +16,7 @@ writer:
   provider: gemini
   models: [gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash, gemini-3.5-flash-lite]
   requests_per_minute: 5
+  requests_per_run: 10
   timeout_s: 90
   tries_per_model: 3
 reader:
@@ -26,14 +27,60 @@ reader:
   per_topic: 2
   parallel: 3
   max_chars: 6000
+  per_story: 6
 news_max_age_hours: 36
 
 tolerance: {move: 0.05, pct: 0.03, index: 0.001, usd: 0.005, rate: 0.003, thb: 0.001}
 disclosures:
   gemini: {names: [Alphabet, Google, GOOGL, GOOG], text: "เรื่องนี้เกี่ยวข้องกับ Alphabet ซึ่งเป็นผู้พัฒนาโมเดล AI ที่ใช้ช่วยเขียนบทวิเคราะห์นี้"}
   qwen: {names: [Alibaba, BABA], text: "เรื่องนี้เกี่ยวข้องกับ Alibaba ซึ่งเป็นผู้พัฒนาโมเดล AI ที่ใช้ช่วยเขียนบทวิเคราะห์นี้"}
-relevance:
-  stories: 5
-  per_theme: 3
-  minimum: 40
-  weights: {move: 25, volume: 10, turn: 20, news: 15, event: 15, reach: 15}
+impact:
+  min_coverage: 0.60
+  stale_days: 180
+  review_days: 30
+  status_hours: 12
+  index_min_effect:
+daily:
+  max_stories: 3
+  max_characters: 3300
+  min_score: 65
+  story_days: 7
+  price_days: 5
+  groups_each: 4
+  max_stocks: 5
+  stock_share: 0.10
+  max_watch: 5
+  market:
+    - {name: S&P 500, close: "px.^GSPC", change: "mv.^GSPC"}
+    - {name: Nasdaq-100, close: "px.^NDX", change: "mv.^NDX"}
+    - {name: SET Index, close: "px.^SET.BK", change: "mv.^SET.BK"}
+    - {name: พันธบัตรสหรัฐฯ, note: อายุ 10 ปี, close: ust.10y, change: calc.ust.10y_change}
+    - {name: น้ำมันเบรนท์, note: ต่อบาร์เรล, close: "px.BZ=F", change: "mv.BZ=F"}
+    - {name: ทองคำฟิวเจอร์ส, note: ต่อออนซ์, close: "px.GC=F", change: "mv.GC=F"}
+    - {name: บาทต่อดอลลาร์, note: ลด=แข็งค่า, neutral: true, close: "px.THB=X", change: "mv.THB=X"}
+experts:
+  show_own_pages: true
+  new_days: 7
+  hide_after_days: 90
+voice:
+  api_enabled: false
+  model: eleven_v4
+  name: Bua - Warm Conversational Thai Female
+  language: th
+  output: mp3_44100_128
+  stability: 0.50
+  similarity: 0.75
+  clone_strength: 0
+  segment_characters: 1800
+  usd_per_1000: 0.08
+  monthly_characters: 10000
+  characters_per_second: 15
+video:
+  test_label: ตัวอย่างทดสอบ
+  caption_characters: 88
+  screen_characters: 420
+approval_label: ทดสอบการอนุมัติ ใช้ภายในเท่านั้น
+hosts: [127.0.0.1, localhost]
+session_hours: 12
+login_tries: 5
+login_wait_minutes: 15

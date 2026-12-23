@@ -1,7 +1,8 @@
 import csv
+from decimal import Decimal
 
 from rw.config import ROOT
-from rw.sources.base import Observation, Result
+from rw.sources.base import Observation, Result, clock
 
 
 def read(name):
@@ -24,6 +25,12 @@ def checked(name, required):
     return good, gaps
 
 
+def set_closes():
+    rows, gaps = checked("set_close.csv", ["date", "close", "previous_close", "change", "source_name", "source_url"])
+    wrong = [row for row in rows if Decimal(row["previous_close"]) + Decimal(row["change"]) != Decimal(row["close"])]
+    return [row for row in rows if row not in wrong], gaps + [f"set_close.csv วันที่ {row['date']}: ราคาปิดก่อนหน้าบวกส่วนต่างไม่เท่ากับราคาปิด จึงไม่ใช้แถวนี้" for row in wrong]
+
+
 def fetch(until):
     result = Result()
     rows, gaps = checked("economy.csv", ["key", "metric", "period", "value", "unit", "source_name", "source_url", "published_at"])
@@ -42,6 +49,12 @@ def fetch(until):
                 previous=row.get("previous_value") or None,
             )
         )
+    rows, gaps = set_closes()
+    result.gaps += gaps
+    usable = [row for row in rows if row["date"] < until.date().isoformat()]
+    if usable:
+        row = max(usable, key=lambda r: r["date"])
+        result.observations.append(Observation("px.^SET.BK", "SET Index", row["close"], "index", row["date"], row["source_name"], row["source_url"], previous=row["previous_close"], price_type="official_close", price_time=clock(row["date"], "^SET.BK"), change=row["change"]))
     rows, gaps = checked("calendar.csv", ["date", "event", "country", "source_name", "source_url"])
     result.gaps += gaps
     for number, row in enumerate(rows, 1):

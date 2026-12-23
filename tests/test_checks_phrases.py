@@ -1,6 +1,6 @@
 import pytest
 
-from rw.checks import advice, check_length, check_text, check_view
+from rw.checks import advice, check_length, check_text
 
 
 @pytest.mark.parametrize("text", [
@@ -15,11 +15,6 @@ def test_cited_direct_quotation_is_allowed(facts):
     text = "บทความเขียนว่า “แนะนำซื้อ หุ้นตัวนี้”"
     assert advice(text, [facts[3]]) == []
     assert advice(text, [facts[1]])
-
-
-def test_empty_view_is_blocked():
-    assert check_view([]) and check_view([{"text": "  "}])
-    assert not check_view([{"text": "ทีมติดตามค่าเงิน"}])
 
 
 def test_length_range():
