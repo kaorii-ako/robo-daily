@@ -171,3 +171,4 @@ select { width: 100%; min-height: 44px; font: inherit; border: 1px solid #8b93a1
   .daily-page .origin .paper { display: inline; }
   .daily-page footer { max-width: none; padding: 1mm 0 0; }
 }
+.film { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--navy); border-radius: var(--radius-small); }

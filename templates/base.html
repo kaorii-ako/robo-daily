@@ -11,7 +11,7 @@
 <header class="top"><div>
   <a class="brand" href="/">Robowealth</a>
   <div class="tools">{% block switch %}{% endblock %}{% if user() and not user().guest %}<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ user().csrf }}"><button class="quiet" type="submit">ออก</button></form>{% endif %}</div>
-</div>{% if user() %}<nav class="places" aria-label="หน้าหลัก"><a href="/">สรุปวันนี้</a><a href="/groups">กลุ่ม</a>{% if user().week %}<a href="{{ user().week }}">สัปดาห์นี้</a>{% endif %}{% if user().role != "viewer" %}<a href="/review">งานของผู้ตรวจ</a><a href="/review/record">ผลย้อนหลัง</a><a href="/experts">มุมมองผู้เชี่ยวชาญ</a><a href="/import">นำเข้าบรีฟ</a>{% endif %}</nav>{% endif %}</header>
+</div>{% if user() %}<nav class="places" aria-label="หน้าหลัก"><a href="/">สรุปวันนี้</a><a href="/groups">กลุ่ม</a>{% if user().video %}<a href="{{ user().video }}">วิดีโอ</a>{% endif %}{% if user().week %}<a href="{{ user().week }}">สัปดาห์นี้</a>{% endif %}{% if user().role != "viewer" %}<a href="/review">งานของผู้ตรวจ</a><a href="/review/record">ผลย้อนหลัง</a><a href="/experts">มุมมองผู้เชี่ยวชาญ</a><a href="/import">นำเข้าบรีฟ</a>{% endif %}</nav>{% endif %}</header>
 <main>
 {% if user() and user().guest %}<p class="notice" role="note"><strong>ตัวอย่างทดสอบ ไม่ใช่เว็บไซต์ทางการของ Robowealth</strong></p>{% endif %}
 {% if draft %}

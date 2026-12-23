@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>วิดีโอสรุปข่าว {{ date }}</h1>
+<video class="film" controls playsinline preload="metadata" src="{{ source }}"></video>
+<p class="meta">เสียงบรรยายสร้างด้วย AI | Voice: <a href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer">elevenlabs.io</a> มีคำบรรยายไทยในภาพ</p>
+{% endblock %}

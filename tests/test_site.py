@@ -2,7 +2,9 @@ import re
 
 import pytest
 
-from rw import site, web
+from datetime import date
+
+from rw import site, video, voice, web
 from rw.web import HTMLResponse
 
 
@@ -18,7 +20,7 @@ def pages(home, monkeypatch):
 
 
 def test_the_public_copy_has_no_login_or_approval(pages):
-    folder, made = site.build("2026-12-23")
+    folder, made = site.build(date(2026, 12, 23))
     assert made == ["/", "/groups", "/weekly/2026-12-23"]
     for path in folder.rglob("*.html"):
         text = path.read_text(encoding="utf-8")
@@ -28,7 +30,22 @@ def test_the_public_copy_has_no_login_or_approval(pages):
 def test_a_link_to_an_unpublished_page_stops_the_public_copy(pages, monkeypatch):
     monkeypatch.setattr(web, "home", pages('<a href="/events/draft">ร่าง</a>'))
     with pytest.raises(ValueError, match="/events/draft"):
-        site.build("2026-12-23")
+        site.build(date(2026, 12, 23))
     monkeypatch.setattr(web, "home", lambda: HTMLResponse("x", 404))
     with pytest.raises(ValueError, match="404"):
-        site.build("2026-12-23")
+        site.build(date(2026, 12, 23))
+
+
+def test_the_public_video_gets_a_page_and_ends_before_the_approval_line(pages, home, monkeypatch):
+    film = home / "video/2026-12-23/summary-public.mp4"
+    film.parent.mkdir(parents=True)
+    film.write_bytes(b"x")
+    folder, made = site.build(date(2026, 12, 23))
+    assert "/video" in made and (folder / "static/summary-public.mp4").exists() and "elevenlabs.io" in (folder / "video.html").read_text(encoding="utf-8")
+    monkeypatch.setattr(voice, "listen", lambda _: (66.0, [(60.9, 0.2), (63.0, 0.1), (65.9, 0.1)]))
+    plan, scenes = [{"seconds": 5.5, "caption": "เดิม"}], [{"rows": ["ก", "ข"]}]
+    video.shorten(plan, scenes, {"sound": None})
+    assert plan[0]["seconds"] == 2.1 and "อนุมัติ" not in plan[0]["caption"] + scenes[0]["rows"][1]
+    monkeypatch.setattr(voice, "listen", lambda _: (66.0, []))
+    with pytest.raises(voice.VoiceOff):
+        video.shorten([{"seconds": 5.5}], scenes, {"sound": None})

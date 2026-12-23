@@ -70,6 +70,7 @@ uv run rw --date 2026-12-22 write stories
 ## Online
 - https://robo-daily-draft.vercel.app is public with no login. The owner asked for this on 23 December. It is a read-only copy of the demo pages: no review tools, forms or database, and it asks search engines not to list it.
 - To update it: `RW_DATA_DIR=data/demo uv run rw --date DATE site`, copy `.vercel/project.json` into `data/demo/site/.vercel/`, then run `vercel deploy --prod` inside `data/demo/site`. It never updates by itself. Never run that command from the project folder.
+- The site has the voiced video at `/video`. Make the public cut first: `RW_DATA_DIR=data/demo uv run rw --date DATE video --voice clips --public`. It ends before the sentence about approval. The free ElevenLabs plan is non-commercial only.
 - Only published items are copied. A link to anything unpublished stops the build.
 - Two older drafts remain on Vercel behind the owner's login. `vercel.json` turns off automatic deployments, so a Git push does not change the site.
 - The demo copy was approved by a test account. The company has not reviewed it.

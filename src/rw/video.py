@@ -131,6 +131,17 @@ def fit(plan, clips):
         mine[-1]["seconds"] += GAP
 
 
+def shorten(plan, made, clip):
+    labels, (length, pauses) = settings()["labels"], voice.listen(clip["sound"])
+    begin = length - plan[-1]["seconds"] + GAP
+    guess = begin + (length - begin) * len(voice.spoken(labels["ai_public"])) / len(voice.spoken(labels["ai"]))
+    cut = min((t for t, _ in pauses), key=lambda t: abs(t - guess), default=0)
+    if abs(cut - guess) > 0.6:
+        raise voice.VoiceOff("ไม่พบช่วงเงียบสำหรับตัดประโยคสุดท้าย")
+    plan[-1] |= {"caption": labels["ai_public"], "seconds": round(cut - begin, 3)}
+    made[-1]["rows"][-1] = labels["ai_public"]
+
+
 def clock(seconds):
     whole = int(seconds)
     return f"{whole // 3600:02d}:{whole % 3600 // 60:02d}:{whole % 60:02d},{int(round((seconds - whole) * 1000)) % 1000:03d}"
@@ -163,7 +174,7 @@ def draw(made, plan, folder, day, label, sound):
     return files
 
 
-def make(day, mode="mock"):
+def make(day, mode="mock", public=False):
     built = script_for(day)
     row, plan = built["row"], shots(built["scenes"])
     if mode == "api":
@@ -171,7 +182,9 @@ def make(day, mode="mock"):
         raise voice.VoiceOff("ยังไม่ได้จับเวลาภาพกับเสียงจริง ต้องทดสอบเมื่อเปิดใช้เสียง")
     clips = voice.recorded(built, day) if mode == "clips" else []
     fit(plan, clips)
-    name = f"summary-{day}-v{row.version}-{'bua' if clips else 'test'}"
+    if public and clips:
+        shorten(plan, built["scenes"], clips[-1])
+    name = f"summary-{day}-v{row.version}-{'bua' if clips else 'test'}{'-public' if public and clips else ''}"
     folder = data_dir() / "video" / str(day)
     frames = folder / "frames"
     frames.mkdir(parents=True, exist_ok=True)

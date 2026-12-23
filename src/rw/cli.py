@@ -182,7 +182,7 @@ def demo(args):
 def video(args):
     from rw.video import make
 
-    print(make(args.date, args.voice))
+    print(make(args.date, args.voice, args.public))
 
 
 def voice(args):
@@ -275,6 +275,7 @@ def main():
     commands.add_parser("site").set_defaults(run=site)
     command = commands.add_parser("video")
     command.add_argument("--voice", choices=["mock", "clips", "api"], default="mock")
+    command.add_argument("--public", action="store_true")
     command.set_defaults(run=video)
     command = commands.add_parser("voice")
     command.add_argument("--export", action="store_true")

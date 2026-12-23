@@ -7,6 +7,7 @@ from sqlalchemy import select
 from rw import web
 from rw.config import ROOT, data_dir
 from rw.db import Published, session
+from rw.facts import thai_date
 
 GUEST = {"role": "viewer", "guest": True}
 TWO = ("retail", "institutional")
@@ -23,9 +24,14 @@ def build(day):
     shutil.copytree(ROOT / "static", folder / "static")
     with session() as db:
         found = sorted({(p.item_type, p.item) for p in db.scalars(select(Published))})
-    token = web.USER.set(GUEST | {"week": f"/weekly/{day}"})
+    film = max((data_dir() / "video" / str(day)).glob("*-public.mp4"), default=None, key=lambda f: f.stat().st_mtime)
+    if film:
+        shutil.copy(film, folder / "static" / film.name)
+    token = web.USER.set(GUEST | {"week": f"/weekly/{day}", "video": "/video" if film else None})
     try:
         pages = {"/": web.home(), "/groups": web.list_groups(), f"/weekly/{day}": web.show_week(day)}
+        if film:
+            pages["/video"] = web.simple("video.html", title="วิดีโอสรุปข่าว (Voice: elevenlabs.io)", source=f"/static/{film.name}", date=thai_date(day))
         for kind, item in found:
             if kind == "group":
                 pages[f"/groups/{item}"] = web.show_group(item)
