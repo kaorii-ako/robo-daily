@@ -78,7 +78,8 @@ uv run rw --date 2026-12-22 write stories
 ## Off or not started
 - The AI-written 12-section page is off (`briefing_page` in `config/config.yaml`).
 - Built but off: ElevenLabs voice (no request was ever sent) and the 05:00 schedule.
-- Not started: matching pictures to real speech, news API choice, take-down button, model check for advice wording (E301, E302).
+- Voiced video: clips made by hand on the ElevenLabs website, see `docs/VOICE-CLIPS.md`. The automatic API route still stops before it builds a video.
+- Not started: news API choice, take-down button, model check for advice wording (E301, E302).
 
 ## Next
 The owner reviews the pages and design, then takes `docs/COMPANY-QUESTIONS.md` to the company.

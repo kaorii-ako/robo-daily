@@ -15,6 +15,8 @@ from rw.facts import thai_date
 
 STATIC = (ROOT / "static").as_uri()
 
+GAP = 0.4
+SOUND = {True: "เสียงบรรยายสร้างด้วย AI | Voice: elevenlabs.io", False: "ไม่มีเสียงบรรยายในฉบับทดสอบ"}
 BAHT = {"−": " แปลว่าเงินบาทแข็งค่าขึ้น", "-": " แปลว่าเงินบาทแข็งค่าขึ้น", "+": " แปลว่าเงินบาทอ่อนค่าลง"}
 
 
@@ -111,9 +113,22 @@ def shots(made):
     speed, found = settings()["voice"]["characters_per_second"], []
     for number, scene in enumerate(made):
         for index, line in enumerate(scene["say"]):
-            for part in captions(line):
-                found.append({"scene": number, "row": index - (scene["say"][0] == scene["title"]), "caption": part, "seconds": max(1.8, round(len(voice.spoken(part)) / speed, 2))})
+            parts = captions(line)
+            for count, part in enumerate(parts, 1):
+                found.append({"last": count == len(parts), "scene": number, "row": index - (scene["say"][0] == scene["title"]), "caption": part, "seconds": max(1.8, round(len(voice.spoken(part)) / speed, 2))})
     return found
+
+
+def fit(plan, clips):
+    for clip in clips:
+        mine = [s for s in plan if s["scene"] in clip["scenes"]]
+        length, pauses = voice.listen(clip["sound"])
+        before = 0.0
+        pieces = [(n, piece, k < len(cut) or shot["last"]) for n, shot in enumerate(mine) for cut in [re.split(r"(?<=:)\s", shot["caption"])] for k, piece in enumerate(cut, 1)]
+        ends = {n: end for (n, _, _), end in zip(pieces, voice.align([(max(len(voice.joined(voice.spoken(p))), 1), breath) for _, p, breath in pieces], length, pauses))}
+        for n, shot in enumerate(mine):
+            shot["seconds"], before = round(ends[n] - before, 3), ends[n]
+        mine[-1]["seconds"] += GAP
 
 
 def clock(seconds):
@@ -121,7 +136,7 @@ def clock(seconds):
     return f"{whole // 3600:02d}:{whole % 3600 // 60:02d}:{whole % 60:02d},{int(round((seconds - whole) * 1000)) % 1000:03d}"
 
 
-def draw(made, plan, folder, day, label):
+def draw(made, plan, folder, day, label, sound):
     from playwright.sync_api import sync_playwright
 
     template = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape()).get_template("scene.html")
@@ -134,7 +149,7 @@ def draw(made, plan, folder, day, label):
             scene = made[shot["scene"]]
             part = next((g for g in screens(scene["rows"]) if shot["row"] in g), screens(scene["rows"])[0])
             scene, shot = scene | {"rows": [scene["rows"][n] for n in part]}, shot | {"row": part.index(shot["row"]) if shot["row"] in part else -1}
-            html = template.render(static=STATIC, scene=scene, shot=shot, day=thai_date(day), label=label, chapters=chapters, disclaimer=settings()["labels"]["disclaimer"])
+            html = template.render(static=STATIC, scene=scene, shot=shot, day=thai_date(day), label=label, chapters=chapters, sound=sound, disclaimer=settings()["labels"]["disclaimer"])
             path = folder / f"{hashlib.sha256(html.encode()).hexdigest()[:24]}.png"
             if not path.exists():
                 shell.write_text(html, encoding="utf-8")
@@ -154,19 +169,25 @@ def make(day, mode="mock"):
     if mode == "api":
         voice.speak(built["voice"])
         raise voice.VoiceOff("ยังไม่ได้จับเวลาภาพกับเสียงจริง ต้องทดสอบเมื่อเปิดใช้เสียง")
+    clips = voice.recorded(built, day) if mode == "clips" else []
+    fit(plan, clips)
+    name = f"summary-{day}-v{row.version}-{'bua' if clips else 'test'}"
     folder = data_dir() / "video" / str(day)
     frames = folder / "frames"
     frames.mkdir(parents=True, exist_ok=True)
-    files = draw(built["scenes"], plan, frames, day, settings()["video"]["test_label"])
+    files = draw(built["scenes"], plan, frames, day, settings()["video"]["test_label"], SOUND[bool(clips)])
     listing, at, subtitles = [], 0.0, []
     for number, (shot, path) in enumerate(zip(plan, files), 1):
         listing.append(f"file '{path}'\nduration {shot['seconds']}")
         subtitles.append(f"{number}\n{clock(at)} --> {clock(at + shot['seconds'])}\n{shot['caption']}\n")
         at += shot["seconds"]
-    (folder / "shots.txt").write_text("\n".join([*listing, f"file '{files[-1]}'"]) + "\n", encoding="utf-8")
-    (folder / "captions.srt").write_text("\n".join(subtitles), encoding="utf-8")
-    target = folder / f"summary-{day}-v{row.version}-test.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(folder / "shots.txt"), "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-i", str(folder / "captions.srt"),
-                    "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-r", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-c:s", "mov_text", "-metadata:s:s:0", "language=tha", "-t", f"{at:.2f}", "-movflags", "+faststart", str(target)], check=True, timeout=500)
-    (folder / "video.json").write_text(json.dumps({"file": target.name, "state": "waiting_for_approval", "published_id": row.id, "content_hash": row.content_hash, "seconds": round(at, 1), "shots": len(plan), "voice": {k: v for k, v in built["voice"].items() if k != "segments"}, "script": [s["say"] for s in built["scenes"]]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    (folder / f"{name}.txt").write_text("\n".join([*listing, f"file '{files[-1]}'"]) + "\n", encoding="utf-8")
+    (folder / f"{name}.srt").write_text("\n".join(subtitles), encoding="utf-8")
+    target = folder / f"{name}.mp4"
+    heard = [x for c in clips for x in ("-i", str(c["sound"]))] or ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
+    count = max(len(clips), 1)
+    mix = "".join(f"[{n}:a]aresample=44100,aformat=channel_layouts=stereo{f',loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,apad=pad_dur={GAP}' if clips else ''}[a{n}];" for n in range(1, count + 1)) + "".join(f"[a{n}]" for n in range(1, count + 1)) + f"concat=n={count}:v=0:a=1[a]"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(folder / f"{name}.txt"), *heard, "-i", str(folder / f"{name}.srt"), "-filter_complex", mix,
+                    "-map", "0:v", "-map", "[a]", "-map", f"{count + 1}:s", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-r", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-c:s", "mov_text", "-metadata:s:s:0", "language=tha", "-metadata", f"title=สรุปข่าวเช้านี้ {day}" + (" (Voice: elevenlabs.io)" if clips else ""), "-t", f"{at:.2f}", "-movflags", "+faststart", str(target)], check=True, timeout=500)
+    (folder / f"{name}.json").write_text(json.dumps({"file": target.name, "state": "waiting_for_approval", "published_id": row.id, "content_hash": row.content_hash, "seconds": round(at, 1), "shots": len(plan), "voice": {k: v for k, v in built["voice"].items() if k != "segments"}, "script": [s["say"] for s in built["scenes"]]}, ensure_ascii=False, indent=1), encoding="utf-8")
     return Path(target)

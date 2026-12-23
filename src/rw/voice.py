@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+import subprocess
 from itertools import combinations
 
 import httpx
@@ -70,9 +71,48 @@ def export(built, day, count=3):
     folder.mkdir(parents=True, exist_ok=True)
     made = [{"file": f"bua-{n}", "sha256": hashlib.sha256(c["text"].encode()).hexdigest(), "characters": len(c["text"]), **c} for n, c in enumerate(clips(built["scenes"], count), 1)]
     for clip in made:
-        (folder / f"{clip['file']}.txt").write_text(clip["text"] + "\n", encoding="utf-8")
+        path = folder / f"{clip['file']}.txt"
+        if not path.exists() or path.read_text(encoding="utf-8") != clip["text"] + "\n":
+            path.write_text(clip["text"] + "\n", encoding="utf-8")
     (folder / "clips.json").write_text(json.dumps({"content_hash": built["row"].content_hash, "clips": made}, ensure_ascii=False, indent=1), encoding="utf-8")
     return folder, made
+
+
+def recorded(built, day):
+    folder, made = export(built, day)
+    for clip in made:
+        text, sound = (folder / f"{clip['file']}{end}" for end in (".txt", ".mp3"))
+        if not sound.exists():
+            raise VoiceOff(f"ยังไม่มีไฟล์ {sound.name} ใน {folder}")
+        if sound.stat().st_mtime + 1 < text.stat().st_mtime:
+            raise VoiceOff(f"ไฟล์ {sound.name} เก่ากว่าบท ต้องสร้างเสียงใหม่จาก {text.name}")
+        clip["sound"] = sound
+    return made
+
+
+def listen(sound):
+    said = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(sound), "-af", "silencedetect=noise=-35dB:d=0.06", "-f", "null", "-"], capture_output=True, text=True, check=True, timeout=60).stderr
+    length = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(sound)], capture_output=True, text=True, check=True, timeout=20).stdout
+    return float(length), [(float(end) - float(size) / 2, float(size)) for end, size in re.findall(r"silence_end: ([\d.]+) \| silence_duration: ([\d.]+)", said)]
+
+
+def align(units, length, pauses):
+    rate, stops = length / sum(w for w, _ in units), sorted((t, d) for t, d in pauses if 0 < t < length)
+    points = sorted(stops + [(n / 4, 0.0) for n in range(1, int(length * 4))])
+    best = {0.0: (0.0, ())}
+    for n, (weight, breath) in enumerate(units):
+        want, fresh = weight * rate, {}
+        for at, pause in points if n < len(units) - 1 else [(length, 0.0)]:
+            options = []
+            for before, (cost, _) in best.items():
+                if 0.2 < at - before < 3 * want + 3:
+                    ignored = sum(d for t, d in stops if before < t < at and d > 0.25)
+                    options.append((cost + (at - before - want) ** 2 / want + 2 * ignored - (6 if breath else 0) * min(pause, 0.5), before))
+            if options:
+                cost, before = min(options)
+                fresh[at] = (cost, (*best[before][1], at))
+        best = fresh
+    return best[length][1]
 
 
 def request(text, voice_id):

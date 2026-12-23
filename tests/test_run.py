@@ -1,3 +1,4 @@
+import os
 import re
 from datetime import date
 from types import SimpleNamespace
@@ -118,3 +119,23 @@ def test_the_clip_files_hold_the_whole_script_without_symbols():
     assert [n for c in made for n in c["scenes"]] == list(range(5)) and all(c["text"].strip() for c in made)
     text = " ".join(c["text"] for c in made)
     assert not re.search(r"[A-Za-z0-9%$+−<>\\[\\]():]", text) and "สามจุดหกสาม เปอร์เซ็นต์" in text
+
+
+def test_captions_follow_the_pauses_in_the_voice():
+    ends = voice.align([(10, True), (10, True), (20, True)], 8.0, [(1.3, 0.1), (2.4, 0.5), (4.3, 0.5), (6.0, 0.1)])
+    assert ends == (2.4, 4.3, 8.0)
+    assert voice.align([(10, False), (10, False)], 4.0, []) == (2.0, 4.0)
+
+
+def test_a_clip_older_than_its_text_is_refused(home):
+    built = {"scenes": video.scenes(PAGE, DAY), "row": SimpleNamespace(content_hash="a")}
+    folder, made = voice.export(built, DAY)
+    with pytest.raises(voice.VoiceOff, match="ยังไม่มีไฟล์"):
+        voice.recorded(built, DAY)
+    for clip in made:
+        (folder / f"{clip['file']}.mp3").write_bytes(b"x")
+    assert len(voice.recorded(built, DAY)) == 3
+    built["scenes"][0]["say"] = ["บทใหม่"]
+    os.utime(folder / "bua-1.mp3", (1, 1))
+    with pytest.raises(voice.VoiceOff, match="เก่ากว่าบท"):
+        voice.recorded(built, DAY)

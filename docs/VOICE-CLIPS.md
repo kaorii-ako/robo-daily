@@ -12,4 +12,6 @@ Listen for: เอสเอ็มเอช, เคแอลเอ, บาร์�
 
 To write the texts again: `RW_DATA_DIR=data/demo uv run rw --date 2026-12-23 voice --export`. If the approved page changes, the clips must be made again.
 
-The free plan is non-commercial and needs "elevenlabs.io" in the title of anything published. Joining the clips to the video is not built yet.
+The free plan is non-commercial and needs "elevenlabs.io" in the title of anything published. Every frame of the voiced video says "Voice: elevenlabs.io".
+
+Then build the video: `RW_DATA_DIR=data/demo uv run rw --date 2026-12-23 video --voice clips`. Captions are matched to the pauses in the voice. A missing clip, or one older than its text, is refused.

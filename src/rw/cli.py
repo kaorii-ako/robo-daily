@@ -266,7 +266,7 @@ def main():
     command.set_defaults(run=amend)
     commands.add_parser("demo").set_defaults(run=demo)
     command = commands.add_parser("video")
-    command.add_argument("--voice", choices=["mock", "api"], default="mock")
+    command.add_argument("--voice", choices=["mock", "clips", "api"], default="mock")
     command.set_defaults(run=video)
     command = commands.add_parser("voice")
     command.add_argument("--export", action="store_true")
