@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="lead"><h1>เข้าสู่ระบบ</h1><p>สำหรับทีมงานที่ได้รับบัญชีแล้วเท่านั้น</p></div>
+{% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+<form class="card" method="post" action="/login">
+<label for="username">ชื่อผู้ใช้</label><input id="username" name="username" autocomplete="username" required>
+<label for="password">รหัสผ่าน</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+<button type="submit">เข้าสู่ระบบ</button>
+</form>
+{% endblock %}

@@ -1,29 +1,41 @@
+import hmac
 import re
+from contextvars import ContextVar
 from datetime import date
 from typing import Literal
 from urllib.parse import parse_qs, urlparse
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from markupsafe import Markup, escape
+from markupsafe import Markup
 from sqlalchemy import select
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import HTMLResponse
 
-from rw import brief, charts, checks, pages as views, snapshot, stocks, verify
+from rw import accounts, brief, charts, checks, event_page, events, recheck, snapshot, verify
+from rw.cite import MOMENTS, Citations
 from rw.config import ROOT, settings, today
-from rw.db import Briefing, PricePoint, Story, Text, session
-from rw.facts import PLACEHOLDER, EditionLocked, store, by_ref, display, edition_facts, refs_in, show, thai_date, thai_period
-from rw.write.common import KINDS
+from rw.db import Briefing, Event, NeedsMigration, PricePoint, Story, Text, session
+from rw.facts import PLACEHOLDER, EditionLocked, store, by_ref, display, edition_facts, show, thai_date, thai_period
 from rw.write.story import SECTIONS
 
 app = FastAPI(title="Robowealth briefing", docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings()["hosts"])
 pages = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape())
+USER = ContextVar("user", default=None)
+pages.globals["user"] = USER.get
+COOKIE = "rw_session"
+REVIEWERS = ("reviewer", "admin")
+HEADERS = {
+    "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin",
+    "Content-Security-Policy": "default-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+}
 
 
-MOMENTS = {"open": "ช่วงเปิดตลาด", "intraday": "ระหว่างวัน", "midday": "ช่วงกลางวัน", "afternoon": "รายงานช่วงบ่าย", "close": "ราคาปิด"}
 STATUS_NAMES = {"confirmed": "ยืนยันแล้ว", "single_source": "แหล่งเดียว", "conflict": "ข้อมูลขัดแย้ง", "unverified": "ยังไม่ยืนยัน"}
 NOTE_NAMES = {"warning": "บรีฟเตือนไว้", "arithmetic": "บรีฟคำนวณเอง", "not_found": "บรีฟหาไม่พบ", "unclear_period": "ช่วงเวลาไม่ชัด"}
 SECTION_NAMES = {
@@ -33,59 +45,146 @@ SECTION_NAMES = {
 MAX_BRIEF = 1_000_000
 
 
-class Citations:
-    def __init__(self, facts):
-        self.facts, self.order = facts, []
+def simple(name, status=200, **values):
+    return HTMLResponse(pages.get_template(name).render(labels=settings()["labels"], day=today(), **values), status)
 
-    def mark(self, ref):
-        if ref not in self.facts:
-            return Markup("")
-        if ref not in self.order:
-            self.order.append(ref)
-        number = self.order.index(ref) + 1
-        return Markup('<a class="cite" href="#s{0}" aria-label="แหล่งข้อมูลที่ {0}">[{0}]</a>').format(number)
 
-    def text(self, text, extra=()):
-        out, last = Markup(""), 0
-        for match in PLACEHOLDER.finditer(text):
-            fact = self.facts.get(int(match[1]))
-            shown = display(fact, bool(match[2])) if fact else "[ไม่พบข้อเท็จจริง]"
-            tone = "" if fact and fact.value_type == "text" else "num" if not fact or fact.unit != "move" else "up" if not fact.value.startswith("-") else "down"
-            out += escape(text[last:match.start()]) + Markup('<span class="{}" title="{}">{}</span>').format(tone, f"ข้อมูล ณ {thai_period(fact.period)}" if fact else "", shown) + self.mark(int(match[1]))
-            last = match.end()
-        out += escape(text[last:])
-        inline = set(refs_in(text))
-        for ref in dict.fromkeys(extra):
-            if ref not in inline:
-                out += self.mark(ref)
-        return out
+def stop(status, message):
+    return simple("message.html", status, title="เปิดหน้านี้ไม่ได้", message=message)
 
-    def blocks(self, items):
-        return [{"kind": b["kind"], "html": self.text(b["text"], b["fact_ids"])} for b in items]
 
-    def table(self, table):
-        if not table:
-            return None
-        return {"headers": table["headers"], "rows": [[self.text(cell["text"], cell["fact_ids"]) if isinstance(cell, dict) else self.text(cell) for cell in row] for row in table["rows"]]}
+@app.exception_handler(HTTPException)
+def explain(request, error):
+    return stop(error.status_code, error.detail)
 
-    def roots(self, fact):
-        found = {}
-        for ref in fact.inputs or []:
-            source = self.facts.get(ref)
-            if source:
-                found |= {f.ref: f for f in ([source] if source.source_url else self.roots(source))}
-        return list(found.values())
 
-    def listing(self):
-        for ref in self.order:
-            fact = self.facts[ref]
-            yield {
-                "label": fact.label, "kind": KINDS[fact.kind], "period": thai_period(fact.period), "name": fact.source_name,
-                "url": fact.source_url if re.match(r"https?://", fact.source_url or "") else None,
-                "published": thai_date(fact.published_at.date()) if fact.published_at else None, "moment": MOMENTS.get(fact.moment, ""),
-                "formula": fact.formula, "inputs": [{"name": f.source_name, "label": f.label, "url": f.source_url} for f in self.roots(fact)], "conflict": fact.status == "conflict",
-                "also": [e["source"] for e in fact.evidence if e["agrees"] == "yes" and e["trusted"] and e["source"] != fact.source_name],
-            }
+def admit(request):
+    path, origin = request.url.path, request.headers.get("origin")
+    if request.method == "POST" and origin and urlparse(origin).netloc != request.headers.get("host"):
+        return None, stop(403, "ส่งข้อมูลจากหน้าอื่นไม่ได้")
+    if path == "/login" or path.startswith("/static/"):
+        return None, None
+    try:
+        with session() as db:
+            user = accounts.current(db, request.cookies.get(COOKIE))
+    except NeedsMigration as error:
+        return None, stop(503, str(error))
+    if user is None:
+        return None, RedirectResponse("/login", 303)
+    if user["role"] not in REVIEWERS and not (path in ("/", "/logout") or request.method == "GET" and path.startswith("/events/")):
+        return None, stop(403, "บัญชีนี้ไม่มีสิทธิ์เปิดหน้านี้")
+    return user, None
+
+
+@app.middleware("http")
+async def gate(request, call_next):
+    user, refused = await run_in_threadpool(admit, request)
+    USER.set(user)
+    response = refused or await call_next(request)
+    if not request.url.path.startswith("/static/"):
+        response.headers.update(HEADERS)
+    return response
+
+
+async def form(request, limit=20_000):
+    body = b""
+    async for part in request.stream():
+        body += part
+        if len(body) > limit:
+            raise HTTPException(413, "ข้อมูลใหญ่เกินไป")
+    sent = {key: values[0] for key, values in parse_qs(body.decode("utf-8", "replace")).items()}
+    user = USER.get()
+    if user and not hmac.compare_digest(sent.get("csrf", "").encode(), user["csrf"].encode()):
+        raise HTTPException(403, "หน้านี้หมดอายุ กรุณาเปิดใหม่แล้วลองอีกครั้ง")
+    return sent
+
+
+@app.get("/login")
+def login_page():
+    return simple("login.html", title="เข้าสู่ระบบ", error=None)
+
+
+@app.post("/login")
+async def login(request: Request):
+    sent = await form(request)
+
+    def attempt():
+        with session() as db:
+            return accounts.login(db, sent.get("username", ""), sent.get("password", ""))
+
+    try:
+        token = await run_in_threadpool(attempt)
+    except accounts.TooManyTries:
+        return simple("login.html", 429, title="เข้าสู่ระบบ", error="ลองผิดหลายครั้งเกินไป กรุณารอสักครู่")
+    except NeedsMigration as error:
+        return stop(503, str(error))
+    if token is None:
+        return simple("login.html", 401, title="เข้าสู่ระบบ", error="ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")
+    response = RedirectResponse("/", 303)
+    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=request.url.scheme == "https", max_age=settings()["session_hours"] * 3600)
+    return response
+
+
+@app.post("/logout")
+async def logout(request: Request):
+    await form(request)
+    with session() as db:
+        accounts.logout(db, request.cookies.get(COOKIE))
+    response = RedirectResponse("/login", 303)
+    response.delete_cookie(COOKIE)
+    return response
+
+
+@app.get("/")
+def home():
+    with session() as db:
+        latest = db.scalar(select(Event.slug).order_by(Event.first_seen.desc(), Event.id.desc()))
+    return RedirectResponse(f"/events/{latest}" if latest else f"/preview/{today()}", 303)
+
+
+def opened_event(db, slug):
+    found = db.scalar(select(Event).where(Event.slug == slug))
+    if found is None:
+        raise HTTPException(404, "ไม่พบเหตุการณ์นี้")
+    return found
+
+
+def event_body(db, item, audience):
+    return pages.get_template("event_body.html").render(event_page.build(db, item, audience, today()))
+
+
+def event_hash(db, item):
+    return event_page.digest([event_body(db, item, audience) for audience in ("retail", "institutional")])
+
+
+@app.get("/events/{slug}")
+def show_event(slug: str, audience: Literal["retail", "institutional"] = "retail"):
+    with session() as db:
+        item = opened_event(db, slug)
+        content_hash = event_hash(db, item)
+        approval = None if recheck.changed(db, item) else event_page.approval(db, item, content_hash)
+        reviewer = USER.get()["role"] in REVIEWERS
+        if approval is None and not reviewer:
+            raise HTTPException(404, "ยังไม่มีเนื้อหาที่ผ่านการอนุมัติ")
+        problems = events.check(db, item, today()) + recheck.problems(db, item) if reviewer else []
+        return simple(
+            "event.html", title=item.title_th, slug=slug, audience=audience, body=Markup(event_body(db, item, audience)), draft=approval is None, problems=problems,
+            approval=approval, reviewer=reviewer, content_hash=content_hash, checked=event_page.bangkok(recheck.checked_at(db, item)), blocked=item.details_json["blocked"] if reviewer else [], version=item.version,
+        )
+
+
+@app.post("/events/{slug}/approve")
+async def approve(slug: str, request: Request):
+    sent = await form(request)
+    with session() as db:
+        item = opened_event(db, slug)
+        if events.check(db, item, today()) or recheck.problems(db, item):
+            raise HTTPException(409, "ยังไม่ผ่านการตรวจ จึงอนุมัติไม่ได้")
+        content_hash = event_hash(db, item)
+        if not hmac.compare_digest(sent.get("content_hash", "").encode(), content_hash.encode()):
+            raise HTTPException(409, "เนื้อหาเปลี่ยนไปหลังจากที่เปิดหน้านี้ กรุณาอ่านใหม่ก่อนอนุมัติ")
+        event_page.approve(db, item, USER.get(), content_hash)
+    return RedirectResponse(f"/events/{slug}", 303)
 
 
 def render(name, saved, **values):
@@ -97,31 +196,15 @@ def render(name, saved, **values):
     return HTMLResponse(html)
 
 
-def opened(db, day):
+def opened(db, day, everything=False):
     try:
-        saved, rows = edition_facts(db, day)
+        saved, rows = edition_facts(db, day, everything)
     except LookupError as error:
         raise HTTPException(404, str(error)) from error
     return saved, by_ref(rows)
 
 
-@app.get("/")
-def home():
-    return RedirectResponse(f"/preview/{today()}")
-
-
 @app.get("/preview/{day}")
-def front(day: date):
-    data = snapshot.read(day, "stocks.json")
-    if data is None:
-        return edition(day)
-    with session() as db:
-        saved, facts = opened(db, day)
-        lead = db.scalar(select(Text).join(Story, Text.story_id == Story.id).where(Story.snapshot_id == saved.id, Text.audience == "retail").order_by(Story.rank))
-        return render("stocks.html", saved, title="หุ้นที่ควรรู้วันนี้", draft=True, problems=stock_problems(day), home=views.home(data, day), markets=views.markets(facts), bond=plain(lead.headline, facts) if lead else None)
-
-
-@app.get("/preview/{day}/team")
 def edition(day: date):
     with session() as db:
         saved, facts = opened(db, day)
@@ -185,41 +268,6 @@ def story(day: date, rank: int, audience: str = "retail"):
         )
 
 
-def stock_data(day):
-    data = snapshot.read(day, "stocks.json")
-    if data is None:
-        raise HTTPException(404, "ยังไม่ได้รวบรวมข้อมูลหุ้นของวันนี้")
-    return data
-
-
-def stock_problems(day):
-    parsed = snapshot.read(day, "briefing.json")
-    return views.problems(day, brief.secret_words(parsed) if parsed else []) + checks.check_view([])
-
-
-@app.get("/preview/{day}/stock/{slug}")
-def stock_page(day: date, slug: str, audience: Literal["retail", "institutional"] = "retail"):
-    data = stock_data(day)
-    symbol = next((s for s in views.names() if stocks.slug(s) == slug and s in data["stocks"]), None)
-    if symbol is None:
-        raise HTTPException(404, "ไม่พบหุ้นนี้")
-    with session() as db:
-        saved, facts = opened(db, day)
-        page = views.stock(data, day, symbol, facts, audience)
-        return render("stock.html", saved, title=page["headline"], draft=True, problems=stock_problems(day), s=page, audience=audience)
-
-
-@app.get("/preview/{day}/theme/{key}")
-def theme_page(day: date, key: str):
-    data = stock_data(day)
-    if key not in stocks.themes():
-        raise HTTPException(404, "ไม่พบธีมนี้")
-    with session() as db:
-        saved, _ = opened(db, day)
-        found = views.theme(data, key)
-        return render("theme.html", saved, title=found["name"], draft=True, problems=[], t=found)
-
-
 def check_row(fact):
     shown = display(fact) if fact.value_type != "text" or fact.notes or len(fact.value) < 40 else ""
     return {
@@ -238,6 +286,7 @@ def show_like(fact, value):
 def check_page(day: date):
     with session() as db:
         saved, facts = opened(db, day)
+        blocked = len(opened(db, day, everything=True)[1]) - len(facts)
         parsed = snapshot.read(day, "briefing.json")
         if parsed is None:
             raise HTTPException(404, "ยังไม่ได้นำเข้าบรีฟของวันนี้")
@@ -247,34 +296,25 @@ def check_page(day: date):
         for fact in claims:
             sections.setdefault(fact.section, []).append(check_row(fact))
         return render(
-            "check.html", saved, title="ตรวจบรีฟเช้า", draft=True, problems=[], unread=parsed["unread"], total=len(claims),
+            "check.html", saved, title="ตรวจบรีฟเช้า", draft=True, problems=[], unread=len(parsed["unread"]), total=len(claims), blocked=blocked,
             counts=[(STATUS_NAMES[s], s, sum(f.status == s for f in claims)) for s in STATUS_NAMES],
             conflicts=[check_row(f) for kind, f in found if kind == "conflict"], times=[check_row(f) for kind, f in found if kind == "times"],
             sections=[(SECTION_NAMES[k], rows) for k, rows in sections.items()],
-            internal=[(SECTION_NAMES[i["section"]], i["text"]) for i in parsed["internal"]],
+            internal=len(parsed["internal"]),
         )
 
 
 @app.get("/import")
 def import_page():
-    return HTMLResponse(pages.get_template("import.html").render(title="นำเข้าบรีฟเช้า", labels=settings()["labels"], day=today(), error=None))
+    return simple("import.html", title="นำเข้าบรีฟเช้า", error=None)
 
 
 @app.post("/import")
 async def import_brief(request: Request):
-    origin = request.headers.get("origin")
-    if origin and urlparse(origin).netloc != request.headers.get("host"):
-        raise HTTPException(403, "ส่งข้อมูลจากหน้าอื่นไม่ได้")
-    body = b""
-    async for part in request.stream():
-        body += part
-        if len(body) > MAX_BRIEF:
-            raise HTTPException(413, "ไฟล์ใหญ่เกินไป")
-    text = parse_qs(body.decode("utf-8", "replace")).get("text", [""])[0]
+    text = (await form(request, MAX_BRIEF)).get("text", "")
     try:
         parsed = brief.load_text(text)
         store(parsed["edition"])
     except (LookupError, FileNotFoundError, EditionLocked) as error:
-        page = pages.get_template("import.html").render(title="นำเข้าบรีฟเช้า", labels=settings()["labels"], day=today(), error=str(error))
-        return HTMLResponse(page, 400)
+        return simple("import.html", 400, title="นำเข้าบรีฟเช้า", error=str(error))
     return RedirectResponse(f"/preview/{parsed['edition']}/check", 303)

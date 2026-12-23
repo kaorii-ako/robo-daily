@@ -104,7 +104,7 @@ def write(edition, audience, provider=None):
         body = as_body(draft, facts)
         prose = " ".join([draft.headline, draft.excerpt, *(b.text for key in SECTIONS for b in getattr(draft, key))])
         brief = snapshot.read(edition, "briefing.json")
-        problems += checks.leaks(prose, secret_words(brief) if brief else []) + checks.check_view([]) + checks.spelling_notes(prose)
+        problems += checks.leaks(prose, secret_words(brief) if brief else []) + checks.spelling_notes(prose)
         safe = not any("ไม่มีอยู่" in p for p in problems)
         db.add(Text(
             story_id=story.id, audience=audience, headline=draft.headline, excerpt=draft.excerpt, body=body,

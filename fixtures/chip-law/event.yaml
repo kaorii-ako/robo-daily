@@ -1,0 +1,221 @@
+slug: us-chip-export-bill
+title_th: สภาคองเกรสสหรัฐฯ ผ่านร่างกฎหมายคุมส่งออกชิปและเครื่องจักรผลิตชิป แต่ยังไม่เป็นกฎหมาย
+event_type: law
+first_seen: 2026-12-21
+verified_at: 2026-12-23T03:31:32+00:00
+legal_status: passed
+outcome: pending
+received_on:
+law_on:
+condition_th: หากกฎหมายมีผลบังคับใช้
+persistence_months: 60
+score: {exposure: 1, persistence: 1, scope: 1, source_quality: 1}
+view_th: ""
+
+sources:
+  bill: {publisher: Congress.gov, title: "S. 6088 Export Controls Modernization Act of 2026, enrolled bill", url: "https://www.congress.gov/119/bills/s6088/BILLS-119s6088enr.htm", file: bill.txt}
+  status: {publisher: GovInfo, title: "Bill status, S. 6088", url: "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/s/BILLSTATUS-119s6088.xml", published_at: 2026-12-22, file: billstatus.xml, check_url: "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/s/BILLSTATUS-119s6088.xml"}
+  house_floor: {publisher: Office of the Clerk U.S. House, title: House Floor Proceedings, url: "https://clerk.house.gov/floor/HDoc-119-2-FloorProceedings.xml", published_at: 2026-12-21, file: house-floor.xml}
+  house_presented: {publisher: U.S. House FloorCast, title: Bills presented to the President, url: "https://live.house.gov/", published_at: 2026-12-23, file: presented.json, check_url: "https://liveproxy-azapp-prod-eastus2-003.azurewebsites.net/billActions/?start={start}&end={end}&actionCode=28000"}
+  digest: {publisher: Congressional Record, title: "Daily Digest, 21 December 2026", url: "https://www.govinfo.gov/content/pkg/CREC-2026-12-21/pdf/CREC-2026-12-21-dailydigest.pdf", published_at: 2026-12-21, file: record-digest.txt}
+  constitution: {publisher: U.S. National Archives, title: "Constitution, Article I, Section 7", url: "https://www.archives.gov/founding-docs/constitution-transcript", file: constitution.txt}
+  amendments: {publisher: U.S. National Archives, title: Amendment XX, url: "https://www.archives.gov/founding-docs/amendments-11-27", file: constitution.txt}
+  nvidia: {publisher: NVIDIA (SEC EDGAR), title: Form 10-Q, url: "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm", published_at: 2026-12-09, owner: nvidia, file: filings.txt}
+  kla: {publisher: KLA (SEC EDGAR), title: Form 10-Q, url: "https://www.sec.gov/Archives/edgar/data/319201/000031920126000034/klac-20260930.htm", published_at: 2026-10-29, owner: kla, file: filings.txt}
+  lam: {publisher: Lam Research (SEC EDGAR), title: Form 10-Q, url: "https://www.sec.gov/Archives/edgar/data/707549/000070754926000054/lrcx-20260927.htm", published_at: 2026-10-22, owner: lam-research, file: filings.txt}
+  applied: {publisher: Applied Materials (SEC EDGAR), title: Form 10-K, url: "https://www.sec.gov/Archives/edgar/data/6951/000162828026078645/amat-20261025.htm", published_at: 2026-12-11, owner: applied-materials, file: filings.txt}
+  vaneck: {publisher: VanEck, title: SMH daily holdings, url: "https://www.vaneck.com/us/en/investments/semiconductor-etf-smh/holdings/", published_at: 2026-12-21, owner: vaneck}
+  invesco: {publisher: Invesco, title: QQQ holdings, url: "https://www.invesco.com/qqq-etf/en/about.html", published_at: 2026-12-18, owner: invesco}
+  cnbc_asml: {publisher: CNBC, title: ASML shares fall 3% after House passes bill tightening AI export controls, url: "https://www.cnbc.com/2026/12/22/asml-us-export-chip-rules-match-act-china.html", published_at: 2026-12-22, origin: asml}
+  nbc: {publisher: NBC News, title: New export controls put global AI chip industry on edge, url: "https://www.nbcnews.com/business/markets/export-controls-nvidia-asml-trump-stocks-rcna615947", published_at: 2026-12-22}
+  bloomberg: {publisher: Bloomberg Government, title: ASML Says New Export Curbs Will Boost China's Chip Tool Efforts, url: "https://news.bgov.com/international-trade/asml-says-new-export-curbs-will-boost-chinas-chip-tool-efforts", published_at: 2026-10-14, origin: asml}
+  abc: {publisher: ABC News, title: "'We'll see': Trump noncommittal on signing chip export control bill that Congress passed unanimously", url: "https://abcnews.com/Politics/trump-noncommittal-signing-chip-export-control-bill-congress/story?id=139132170", published_at: 2026-12-22}
+  cnbc_trump: {publisher: CNBC, title: "Trump leaves open whether he'll sign AI chip export control bill", url: "https://www.cnbc.com/2026/12/22/trump-ai-chip-export-controls-bill-china-nvidia.html", published_at: 2026-12-22}
+  scmp: {publisher: South China Morning Post, title: "ASML's chip equipment sales to China soar 109% despite US export curb push", url: "https://www.scmp.com/tech/big-tech/article/3370904/asmls-chip-equipment-sales-china-soar-109-despite-us-export-curb-push", published_at: 2026-10-14, origin: asml}
+  stocktitan: {publisher: Stock Titan, title: ASML Q3 2026 earnings, url: "https://www.stocktitan.net/articles/asml-q3-2026-earnings-ai-chip-machine-demand", published_at: 2026-10-14, origin: asml}
+  techwire: {publisher: TechWire Asia, title: ASML China sales in Q3 2026, url: "https://techwireasia.com/2026/10/asml-china-sales-q3-2026/", published_at: 2026-10-15, origin: asml}
+  crs: {publisher: Congressional Research Service (สำเนาที่ EveryCRSReport.com), title: "Regular Vetoes and Pocket Vetoes, RS22188", url: "https://www.everycrsreport.com/reports/RS22188.html", published_at: 2019-07-18}
+  fnnews: {publisher: Financial News (เกาหลีใต้), title: "Will he use a pocket veto?", url: "https://en.fnnews.com/news/202612230321049270", published_at: 2026-12-23}
+  techtimes: {publisher: Tech Times, title: Chip export bill can die unsigned, url: "https://www.techtimes.com/articles/332842/20261222/chip-export-bill-passed-331-0-can-die-unsigned-if-donald-trump-gets-it-after-tuesday.htm", published_at: 2026-12-22}
+  star: {publisher: The Star, title: China threatens countermeasures over US chip Bill, url: "https://www.thestar.com.my/aseanplus/aseanplus-news/2026/12/22/china-threatens-countermeasures-over-us-chip-bill-but-analysts-say-beijing-may-bide-its-time", published_at: 2026-12-22, origin: mofcom}
+  quartz: {publisher: Quartz, title: China threatens countermeasures after Congress passes AI chip export bill, url: "https://qz.com/china-countermeasures-ai-chip-export-bill-congress-122226", published_at: 2026-12-22, origin: mofcom}
+  yahoo: {publisher: Yahoo Finance, title: Daily closes, url: "https://finance.yahoo.com/quote/%5ESOX/history/", published_at: 2026-12-22}
+
+facts:
+  passed_senate: {label: วันที่วุฒิสภาผ่านร่าง, value: 2026-12-20, type: date, period: 2026-12-20, source: status, quote: "<actionDate>2026-12-20</actionDate> <text>Passed Senate: Introduced in the Senate, read twice, considered, read the third time, and passed without amendment by Unanimous Consent."}
+  passed_house: {label: วันที่สภาผู้แทนราษฎรผ่านร่าง, value: 2026-12-21, type: date, period: 2026-12-21, source: status, quote: "<actionDate>2026-12-21</actionDate> <actionTime>16:34:23</actionTime> <text>Passed House: On motion to suspend the rules and pass the bill Agreed to by the Yeas and Nays"}
+  house_time: {label: เวลาที่สภาผู้แทนราษฎรลงมติ เวลาไทย, value: 2026-12-22 04:34, type: date, period: 2026-12-21, source: status, quote: "<actionDate>2026-12-21</actionDate> <actionTime>16:34:23</actionTime>", reading: เวลาฝั่งตะวันออกของสหรัฐฯ 16:34 น. ตรงกับ 04:34 น. ของวันถัดไปในไทย}
+  votes_yes: {label: คะแนนเห็นชอบในสภาผู้แทนราษฎร, value: 331, unit: เสียง, period: 2026-12-21, source: status, quote: "331 - 0 (Roll no. 382)"}
+  votes_no: {label: คะแนนไม่เห็นชอบในสภาผู้แทนราษฎร, value: 0, unit: เสียง, period: 2026-12-21, source: status, quote: "331 - 0 (Roll no. 382)"}
+  not_presented: {label: บันทึกสถานะร่างยังไม่มีรายการส่งให้ประธานาธิบดี, value: ไม่พบรายการส่งให้ประธานาธิบดี, type: text, period: 2026-12-22, source: status, absent: Presented to President}
+  not_on_list: {label: รายชื่อร่างที่สภาผู้แทนราษฎรบันทึกว่าส่งให้ประธานาธิบดียังไม่มีร่างนี้, value: ไม่พบร่างนี้ในรายชื่อ, type: text, period: 2026-12-23, source: house_presented, absent: 119S6088}
+  press_hint: {label: ประธานาธิบดีบอกผู้สื่อข่าวว่าเพิ่งได้รับร่างและกำลังพิจารณา ยังไม่มีบันทึกทางการยืนยัน, value: เพิ่งได้รับและกำลังพิจารณา, type: text, period: 2026-12-22, source: abc}
+  sign_days: {label: เวลาที่ประธานาธิบดีมีหลังได้รับร่าง ไม่นับวันอาทิตย์, value: 10, unit: days, period: 2026-12-23, source: constitution, quote: within ten Days (Sundays excepted) after it shall have been presented to him}
+  pocket_rule: {label: หากสภาปิดสมัยจนส่งร่างคืนไม่ได้ ร่างจะไม่เป็นกฎหมาย, value: ร่างไม่เป็นกฎหมายหากสภาปิดสมัยจนส่งคืนไม่ได้, type: text, period: 2026-12-23, source: constitution, quote: "unless the Congress by their Adjournment prevent its Return, in which Case it shall not be a Law."}
+  term_end: {label: วันสิ้นสุดวาระของสภาคองเกรสชุดนี้, value: 2027-01-03, type: date, period: 2027-01-03, source: amendments, quote: the terms of Senators and Representatives at noon on the 3d day of January, reading: สภาชุดที่ 119 เริ่มวาระ 3 ม.ค. 2568 จึงหมดวาระ 3 ม.ค. 2570}
+  next_senate: {label: การประชุมวุฒิสภาครั้งถัดไป เวลาไทย, value: 2026-12-24 19:00, type: date, period: 2026-12-24, source: digest, quote: "adjourned at 10:01:17 a.m. until 7 a.m. on Thursday, December 24, 2026."}
+  next_house: {label: การประชุมสภาผู้แทนราษฎรครั้งถัดไป เวลาไทย, value: 2026-12-24 23:00, type: date, period: 2026-12-24, source: house_floor, quote: "The next meeting is scheduled for 11:00 a.m. on December 24, 2026."}
+  work_period: {label: สภาผู้แทนราษฎรประกาศช่วงทำงานในพื้นที่จนจบวาระ ไม่ใช่การปิดสมัย, value: ช่วงทำงานในพื้นที่จนจบวาระ, type: text, period: 2026-12-21, source: house_floor, quote: through the remainder of the 119th Congress}
+  pocket_dispute: {label: ยังมีข้อโต้แย้งว่าการประชุมสั้นแบบ pro forma ป้องกัน pocket veto ได้หรือไม่, value: ยังมีข้อโต้แย้งว่าการประชุมสั้นแบบ pro forma ป้องกัน pocket veto (ร่างตกไปโดยไม่ลงนาม) ได้หรือไม่, type: text, period: 2026-12-23, source: fnnews, also: [techtimes]}
+  pocket_history: {label: ประธานาธิบดีและสภาคองเกรสเห็นไม่ตรงกันว่ากรณีใดเป็น pocket veto, value: ประธานาธิบดีและสภาคองเกรสช่วงหลังเห็นไม่ตรงกันว่ากรณีใดนับเป็น pocket veto, type: text, period: 2019-07-18, source: crs}
+  trump_open: {label: ประธานาธิบดียังไม่บอกชัดว่าจะลงนามหรือไม่, value: ประธานาธิบดียังไม่บอกชัดว่าจะลงนามหรือไม่, type: text, period: 2026-12-22, source: abc, also: [cnbc_trump]}
+  china_reply: {label: กระทรวงพาณิชย์จีนระบุว่าจะตอบโต้หากสหรัฐฯ เดินหน้าต่อ, value: กระทรวงพาณิชย์จีนระบุว่าจะตอบโต้หากสหรัฐฯ เดินหน้าต่อ, type: text, period: 2026-12-22, source: star, also: [quartz]}
+  truce_end: {label: วันที่ข้อตกลงพักสงครามการค้าสหรัฐฯ กับจีนหมดอายุ, value: 2027-01-10, type: date, period: 2027-01-10, source: star, also: [techtimes]}
+
+  rule_chip: {label: ร่างกำหนดให้ต้องขอใบอนุญาตก่อนส่งออกชิปที่ถูกคุม, value: ต้องขอใบอนุญาตก่อนส่งออกชิปที่ถูกคุม, type: text, period: 2026-12-22, source: bill, quote: "shall require a license for the export, reexport, or in-country transfer of a covered integrated circuit or a restricted integrated circuit"}
+  rule_tool: {label: ร่างสั่งให้ออกกฎคุมเครื่องจักรผลิตชิปที่สำคัญของบริษัทสหรัฐฯ, value: ต้องออกกฎคุมเครื่องจักรผลิตชิปที่สำคัญ, type: text, period: 2026-12-22, source: bill, quote: apply United States countrywide controls to all key chokepoint semiconductor manufacturing equipment produced by United States companies}
+  rule_duv: {label: ร่างระบุเครื่องพิมพ์ลายวงจรแบบ DUV immersion ทั้งหมดไว้ในรายการเครื่องจักรสำคัญ, value: ร่างระบุเครื่องพิมพ์ลายวงจรแบบ DUV immersion ทั้งหมดไว้ในรายการเครื่องจักรสำคัญ, type: text, period: 2026-12-22, source: bill, quote: all deep ultraviolet immersion photolithography machines}
+  rule_ally: {label: ร่างให้สหรัฐฯ ใช้กฎกับเครื่องจักรจากประเทศพันธมิตรได้ หากประเทศนั้นไม่ออกกฎแบบเดียวกัน, value: ร่างให้สหรัฐฯ ใช้กฎกับเครื่องจักรจากประเทศพันธมิตรได้ หากประเทศนั้นไม่ออกกฎแบบเดียวกัน, type: text, period: 2026-12-22, source: bill, quote: establish United States jurisdiction over key chokepoint semiconductor manufacturing equipment}
+  rule_exempt: {label: ร่างยกเว้นโรงงานที่มีอยู่แล้วในจีนและเป็นของบริษัทต่างชาติ, value: ยกเว้นโรงงานเดิมของบริษัทต่างชาติ, type: text, period: 2026-12-22, source: bill, quote: manufacturing facility that existed as of the date of the enactment of this Act and remains owned and operated by a company headquartered}
+  rule_china_fab: {label: ร่างห้ามส่งสินค้าที่ถูกคุมไปยังโรงงานชิปขั้นสูงของบริษัทจีน, value: ห้ามส่งไปยังโรงงานชิปขั้นสูงของบริษัทจีน, type: text, period: 2026-12-22, source: bill, quote: ensure all covered facilities located in countries of concern are subject to United States comprehensive end-user or end-use restrictions}
+  day_chip: {label: ส่วนใบอนุญาตชิปเริ่มหลังเป็นกฎหมาย, value: 0, unit: days, period: 2026-12-22, source: bill, quote: Beginning on the date of the enactment of this section, reading: เริ่มในวันเดียวกับที่ร่างเป็นกฎหมาย จึงนับเป็นศูนย์วัน}
+  day_cloud: {label: กำหนดออกกฎการใช้ชิปผ่านระบบออนไลน์หลังเป็นกฎหมาย, value: 60, unit: days, period: 2026-12-22, source: bill, quote: "No later than 60 days after the date of the enactment of this section"}
+  day_review: {label: กำหนดทบทวนรายชื่อเครื่องจักรหลังเป็นกฎหมาย, value: 90, unit: days, period: 2026-12-22, source: bill, quote: "Not later than 90 days after the date of the enactment of this Act, and annually thereafter for five years, the Under Secretary"}
+  day_tool: {label: กำหนดออกกฎเครื่องจักรผลิตชิปหลังเป็นกฎหมาย, value: 150, unit: days, period: 2026-12-22, source: bill, quote: later than 150 days after the date of the enactment of this Act}
+  day_waiver: {label: เวลาที่ขอขยายกฎเครื่องจักรได้, value: 90, unit: days, period: 2026-12-22, source: bill, quote: not more than 90 days}
+  day_draft: {label: กำหนดเสนอร่างกฎความปลอดภัยของชิปหลังเป็นกฎหมาย, value: 270, unit: days, period: 2026-12-22, source: bill, quote: Not later than 270 days after the date of the enactment of this Act}
+  year_security: {label: กำหนดออกกฎความปลอดภัยของชิปหลังเป็นกฎหมาย, value: 1, unit: ปี, period: 2026-12-22, source: bill, quote: Not later than one year after the date of the enactment of this Act}
+  year_sunset: {label: อายุของส่วนเครื่องจักรผลิตชิปหลังเป็นกฎหมาย, value: 5, unit: ปี, period: 2026-12-22, source: bill, quote: beginning on the date that is five years after the date of the enactment of this Act}
+
+  nvda_china: {label: ยอดขายของ NVIDIA จากจีนรวมฮ่องกง, value: 11050, unit: ล้านดอลลาร์, period: ไตรมาสสิ้นสุด 2026-10-25, source: nvidia, quote: "China (including Hong Kong) (4) 11,050"}
+  nvda_total: {label: ยอดขายรวมของ NVIDIA, value: 115844, unit: ล้านดอลลาร์, period: ไตรมาสสิ้นสุด 2026-10-25, source: nvidia, quote: "Total revenue $ 115,844"}
+  nvda_total_prev: {label: ยอดขายรวมของ NVIDIA ไตรมาสเดียวกันปีก่อน, value: 57006, unit: ล้านดอลลาร์, period: ไตรมาสสิ้นสุด 2025-10-26, source: nvidia, quote: "Total revenue $ 115,844 $ 57,006"}
+  nvda_share: {label: สัดส่วนยอดขายจากจีนของ NVIDIA, calc: share, inputs: [nvda_china, nvda_total], unit: pct, period: ไตรมาสสิ้นสุด 2026-10-25}
+  nvda_growth: {label: ยอดขายรวมของ NVIDIA เทียบกับไตรมาสเดียวกันปีก่อน, calc: move, inputs: [nvda_total, nvda_total_prev], unit: move, period: ไตรมาสสิ้นสุด 2026-10-25}
+  nvda_stopped: {label: NVIDIA แจ้งว่าหยุดส่งชิป H200 ไปจีนแล้วตั้งแต่ พ.ย. 2569, value: หยุดส่งชิป H200 ไปจีนแล้ว, type: text, period: 2026-11, source: nvidia, quote: we are no longer shipping H200s into the China market}
+  nvda_risk: {label: NVIDIA ระบุว่าการคุมส่งออกจะจำกัดการขาย ทำให้เสียเปรียบคู่แข่ง และกระทบผลประกอบการ, value: การคุมส่งออกจำกัดการขายและทำให้เสียเปรียบคู่แข่ง, type: text, period: 2026-12-09, source: nvidia, quote: "would further limit our ability to export our technology, products, or services, creating a competitive disadvantage for us and negatively impacting our business and financial results"}
+  klac_share: {label: สัดส่วนยอดขายจากจีนของ KLA, value: 34.5, unit: share, period: ไตรมาสสิ้นสุด 2026-09-30, source: kla, quote: "China $ 1,425,744 34.5 %"}
+  klac_growth: {label: ยอดขายในจีนของ KLA เทียบกับไตรมาสเดียวกันปีก่อน, value: 13, unit: change, period: ไตรมาสสิ้นสุด 2026-09-30, source: kla, quote: "39.5 % $ 158,588 13 %"}
+  lrcx_share: {label: สัดส่วนยอดขายจากจีนของ Lam Research, value: 35, unit: share, period: ไตรมาสสิ้นสุด 2026-09-27, source: lam, quote: "represented approximately 35%, 34%, and 34% of our total revenue for the three months ended September 27, 2026"}
+  lrcx_risk: {label: Lam Research ระบุว่ากฎใบอนุญาตส่งออกทำให้ตลาดแคบลง กระทบรายได้ และเปิดทางให้คู่แข่งต่างชาติ, value: กฎใบอนุญาตทำให้ตลาดแคบลงและคู่แข่งต่างชาติได้เปรียบ, type: text, period: 2026-10-22, source: lam, quote: "limited the market for our products, adversely impacted our revenues, and increased our exposure to foreign competition"}
+  amat_share: {label: สัดส่วนยอดขายจากจีนของ Applied Materials, value: 27, unit: share, period: ทั้งปีบัญชีสิ้นสุด 2026-10-25, source: applied, quote: "China $ 9,330 27%"}
+  asml_share: {label: สัดส่วนยอดขายเครื่องจักรของ ASML ที่มาจากจีน (system sales ไม่รวมงานบริการ), value: 23, unit: share, period: ไตรมาสที่สาม รายงานเมื่อ 2026-10-14, source: scmp, also: [stocktitan, techwire]}
+
+  asml_sales: {label: CNBC รายงานว่าร่างส่วนเครื่องจักรจะจำกัดการขายสินค้าและบริการของ ASML ในจีน, value: ร่างจะจำกัดการขายของ ASML ในจีน, type: text, period: 2026-12-22, source: cnbc_asml}
+  asml_lose: {label: NBC News รายงานว่า ASML เป็นหนึ่งในบริษัทที่อาจเสียประโยชน์มากที่สุดจากข้อจำกัดใหม่, value: ASML อาจเสียประโยชน์มากกว่าบริษัทส่วนใหญ่, type: text, period: 2026-12-22, source: nbc}
+  asml_rival: {label: ASML กังวลว่าข้อจำกัดจะเร่งให้จีนพัฒนาเครื่องจักรของตัวเอง, value: ข้อจำกัดอาจเร่งให้จีนพัฒนาเครื่องจักรเอง, type: text, period: 2026-12-22, source: cnbc_asml, also: [bloomberg]}
+
+  px.sox_18: {label: ดัชนี PHLX Semiconductor ราคาปิด, value: 10194.41, unit: index, period: 2026-12-18, source: yahoo}
+  px.sox_21: {label: ดัชนี PHLX Semiconductor ราคาปิด, value: 10125.62, unit: index, period: 2026-12-21, source: yahoo}
+  px.sox_22: {label: ดัชนี PHLX Semiconductor ราคาปิด, value: 9662.63, unit: index, period: 2026-12-22, source: yahoo}
+  px.ixic_18: {label: Nasdaq Composite ราคาปิด, value: 24888.18, unit: index, period: 2026-12-18, source: yahoo}
+  px.ixic_21: {label: Nasdaq Composite ราคาปิด, value: 25017.28, unit: index, period: 2026-12-21, source: yahoo}
+  px.ixic_22: {label: Nasdaq Composite ราคาปิด, value: 24745.98, unit: index, period: 2026-12-22, source: yahoo}
+  px.sox_move_21: {label: PHLX Semiconductor, calc: move, inputs: [px.sox_21, px.sox_18], unit: move, period: 2026-12-21}
+  px.sox_move_22: {label: PHLX Semiconductor, calc: move, inputs: [px.sox_22, px.sox_21], unit: move, period: 2026-12-22}
+  px.ixic_move_21: {label: Nasdaq Composite, calc: move, inputs: [px.ixic_21, px.ixic_18], unit: move, period: 2026-12-21}
+  px.ixic_move_22: {label: Nasdaq Composite, calc: move, inputs: [px.ixic_22, px.ixic_21], unit: move, period: 2026-12-22}
+
+lead: [passed_senate, passed_house, votes_yes, votes_no, not_presented, rule_chip, rule_tool]
+prices: [px.sox_move_21, px.sox_move_22, px.ixic_move_21, px.ixic_move_22]
+price_note: "สภาผู้แทนราษฎรลงมติเมื่อ {{house_time}} ตามเวลาไทย หลังตลาดหุ้นสหรัฐฯ ปิด ราคาปิดแถวแรกของแต่ละดัชนีจึงยังไม่รวมผลการลงมติ"
+holdings: {SMH: vaneck, QQQ: invesco}
+shares: {NVDA: nvda_share, KLAC: klac_share, LRCX: lrcx_share, AMAT: amat_share}
+shares_other_basis: {ASML: asml_share}
+groups: [theme_semiconductors, theme_chip_equipment]
+companies:
+  - {name: NVIDIA, basis: ยอดขายรวม, facts: [nvda_share]}
+  - {name: KLA, basis: ยอดขายรวม, facts: [klac_share]}
+  - {name: Lam Research, basis: ยอดขายรวม, facts: [lrcx_share]}
+  - {name: Applied Materials, basis: ยอดขายรวม, facts: [amat_share]}
+  - {name: ASML, basis: ยอดขายเครื่องจักร ไม่รวมงานบริการ, facts: [asml_share]}
+
+retail:
+  - "วุฒิสภาสหรัฐฯ ผ่านร่างนี้เมื่อ {{passed_senate}} และสภาผู้แทนราษฎรผ่านเมื่อ {{passed_house}} ด้วยคะแนน {{votes_yes}} ต่อ {{votes_no}}"
+  - "ร่างจะเป็นกฎหมายได้เมื่อประธานาธิบดีลงนาม หรือปล่อยให้ครบกำหนดโดยไม่ลงนามในช่วงที่สภายังไม่ปิดสมัย ตอนนี้ยังไม่มีบันทึกทางการว่าประธานาธิบดีได้รับร่างแล้ว"
+  - "หากกฎหมายมีผลบังคับใช้ บริษัทจะต้องขอใบอนุญาต (การอนุญาตจากรัฐก่อนส่งสินค้า) เมื่อส่งชิปที่ถูกคุมไปจีน ส่วนกฎเครื่องจักรผลิตชิปจะออกตามมาภายหลัง"
+institutional:
+  - "S. 6088 ผ่านวุฒิสภาด้วยความเห็นชอบเป็นเอกฉันท์เมื่อ {{passed_senate}} และผ่านสภาผู้แทนราษฎรเมื่อ {{passed_house}} ด้วยคะแนน {{votes_yes}} ต่อ {{votes_no}} บันทึกสถานะล่าสุดยังไม่มีรายการส่งให้ประธานาธิบดี"
+  - "หากกฎหมายมีผลบังคับใช้ ข้อกำหนดใบอนุญาตชิปจะเริ่มในวันเดียวกัน ส่วนกฎคุมเครื่องจักรผลิตชิปต้องออกภายใน {{day_tool}} และขยายได้ครั้งเดียวไม่เกิน {{day_waiver}} โดยยกเว้นโรงงานเดิมในจีนที่เป็นของบริษัทต่างชาติ"
+  - "{{rule_duv}} ซึ่งเป็นสินค้าที่ ASML ขาย แต่ ASML เป็นบริษัทเนเธอร์แลนด์ สหรัฐฯ จึงต้องเจรจาก่อน และ{{rule_ally}}"
+  - "ข้อมูลยอดขายจากจีนครอบคลุม {{cover.theme_semiconductors}} ของน้ำหนักกลุ่มชิป จึงยังไม่ถือว่าวัดผลกระทบของทั้งกลุ่มได้ แต่ครอบคลุม {{cover.theme_chip_equipment}} ของกลุ่มเครื่องจักรผลิตชิปเมื่อนับ ASML ซึ่งผ่านเกณฑ์"
+tracker:
+  - "นับจากวันที่ได้รับร่าง ประธานาธิบดีมีเวลา {{sign_days}} โดยไม่นับวันอาทิตย์"
+  - "ถ้าครบกำหนดโดยไม่ลงนามและสภายังส่งร่างคืนได้ ร่างจะเป็นกฎหมาย แต่ถ้าสภาปิดสมัยจนส่งคืนไม่ได้ ร่างจะตกไป"
+  - "วุฒิสภานัดประชุมครั้งถัดไป {{next_senate}} และสภาผู้แทนราษฎร {{next_house}} ตามเวลาไทย จึงยังไม่พบบันทึกการปิดสมัยถาวร แต่สภาชุดนี้หมดวาระ {{term_end}}"
+  - "{{pocket_dispute}} {{pocket_history}} หากเห็นต่างกัน เรื่องนี้อาจต้องให้ศาลตัดสิน"
+  - "{{trump_open}}"
+watch:
+  - บันทึกทางการว่าประธานาธิบดีได้รับ ลงนาม หรือยับยั้งร่าง
+  - "การประชุมสภาผู้แทนราษฎรครั้งถัดไป {{next_house}} ตามเวลาไทย"
+  - "หากกฎหมายมีผลบังคับใช้ รายชื่อเครื่องจักรที่ถูกคุมต้องทบทวนภายใน {{day_review}}"
+  - "{{china_reply}} และข้อตกลงพักสงครามการค้าระหว่างสหรัฐฯ กับจีนหมดอายุ {{truce_end}}"
+  - ยอดขายจากจีนในงบไตรมาสถัดไปของผู้ผลิตชิปและเครื่องจักร
+
+parts:
+  - {name_th: ใบอนุญาตส่งออกชิปที่ถูกคุม, start_th: วันที่ร่างกลายเป็นกฎหมาย, days: 0, fact: day_chip}
+  - {name_th: กฎการใช้ชิปที่ถูกคุมผ่านระบบออนไลน์, start_th: "ออกกฎภายใน {{day_cloud}} หลังเป็นกฎหมาย", days: 60, fact: day_cloud}
+  - {name_th: ทบทวนรายชื่อเครื่องจักรผลิตชิปที่สำคัญ, start_th: "ภายใน {{day_review}} หลังเป็นกฎหมาย", days: 90, fact: day_review}
+  - {name_th: กฎคุมเครื่องจักรผลิตชิปและการซ่อมบำรุง, start_th: "ออกกฎภายใน {{day_tool}} หลังเป็นกฎหมาย ขยายได้ครั้งเดียวไม่เกิน {{day_waiver}} และหมดอายุเมื่อครบ {{year_sunset}}", days: 150, extra: 90, fact: day_tool}
+  - {name_th: กฎความปลอดภัยของชิป, start_th: "เสนอร่างกฎภายใน {{day_draft}} และออกกฎภายใน {{year_security}} หลังเป็นกฎหมาย", days: 365, fact: year_security}
+
+chains:
+  - horizon: 3-12m
+    branch: 1
+    links:
+      - from: event
+        to: theme_semiconductors
+        part: 1
+        direction: negative
+        kind: supported
+        mechanism_th: ผู้ผลิตชิปอาจขายชิปที่ถูกคุมไปจีนได้ยากขึ้น เพราะต้องขอใบอนุญาตก่อน ยอดขายส่วนนี้จึงอาจลดลง
+        counter_reason_th: "NVIDIA หยุดส่งชิป H200 ไปจีนแล้วก่อนหน้านี้ ผลที่เพิ่มขึ้นจากกฎหมายจึงอาจมีจำกัด"
+        disproved_by_th: ผู้ผลิตชิปรายใหญ่รายงานว่ายอดขายรวมไม่ลดลงหลังกฎใบอนุญาตเริ่มใช้
+        evidence: [{fact: rule_chip, role: primary}, {fact: nvda_risk, role: primary}, {fact: nvda_share, role: exposure}, {fact: nvda_stopped, role: contrary}]
+      - from: theme_semiconductors
+        to: index_nasdaq100
+        part: 1
+        direction: negative
+        kind: inference
+        mechanism_th: ดัชนีอาจถูกกดดันตามน้ำหนักของหุ้นชิปในดัชนี
+        counter_reason_th: หุ้นกลุ่มอื่นในดัชนีอาจชดเชยได้
+        disproved_by_th: ดัชนีไม่อ่อนลงเมื่อเทียบกับหุ้นโลก แม้กลุ่มชิปอ่อนลง
+        evidence: []
+  - horizon: 3-12m
+    branch: 2
+    links:
+      - from: event
+        to: theme_chip_equipment
+        part: 4
+        direction: negative
+        kind: supported
+        mechanism_th: ผู้ผลิตเครื่องจักรอาจขายสินค้าและบริการซ่อมบำรุงให้โรงงานในจีนได้น้อยลง เมื่อกฎเครื่องจักรออกมา
+        counter_reason_th: "ร่างยกเว้นโรงงานเดิมในจีนที่เป็นของบริษัทต่างชาติ และยอดขายในจีนของ KLA ยังโต {{klac_growth}} จากปีก่อน แม้มีกฎคุมเดิมอยู่แล้ว"
+        disproved_by_th: ผู้ผลิตเครื่องจักรรายใหญ่รายงานว่ายอดขายจากจีนไม่ลดลงหลังกฎเครื่องจักรเริ่มใช้
+        evidence: [{fact: rule_tool, role: primary}, {fact: rule_duv, role: primary}, {fact: lrcx_risk, role: primary}, {fact: asml_sales, role: secondary}, {fact: asml_lose, role: secondary}, {fact: klac_share, role: exposure}, {fact: lrcx_share, role: exposure}, {fact: amat_share, role: exposure}, {fact: asml_share, role: exposure}, {fact: rule_exempt, role: contrary}, {fact: klac_growth, role: contrary}]
+  - horizon: 1-3y
+    branch: 1
+    links:
+      - from: event
+        to: theme_semiconductors
+        part: 1
+        direction: negative
+        kind: supported
+        mechanism_th: ผู้ผลิตชิปอาจเสียเปรียบคู่แข่งในจีน หากลูกค้าหันไปใช้ชิปจากผู้ผลิตรายอื่นเป็นเวลานาน
+        counter_reason_th: "จีนมีสัดส่วน {{nvda_share}} ของยอดขาย NVIDIA ในไตรมาสล่าสุด และยอดขายรวมยังโต {{nvda_growth}} จากปีก่อน ความต้องการจากประเทศอื่นจึงอาจชดเชยได้"
+        disproved_by_th: ผู้ผลิตชิปรายใหญ่รักษายอดขายและส่วนแบ่งตลาดโลกไว้ได้หลังกฎใช้ครบทุกส่วน
+        evidence: [{fact: nvda_risk, role: primary}, {fact: nvda_share, role: exposure}, {fact: nvda_growth, role: contrary}]
+  - horizon: 1-3y
+    branch: 2
+    links:
+      - from: event
+        to: theme_chip_equipment
+        part: 4
+        direction: negative
+        kind: supported
+        mechanism_th: ลูกค้าจีนอาจเร่งพัฒนาเครื่องจักรของตัวเองหรือซื้อจากรายอื่น ผู้ผลิตเดิมจึงอาจเสียส่วนแบ่งตลาดเป็นเวลานาน
+        counter_reason_th: "ร่างยกเว้นโรงงานเดิมของบริษัทต่างชาติ และส่วนเครื่องจักรหมดอายุเมื่อครบ {{year_sunset}} หากไม่มีการต่ออายุ"
+        disproved_by_th: ผู้ผลิตเครื่องจักรรักษาสัดส่วนยอดขายจากจีนไว้ได้หลังกฎใช้แล้ว
+        evidence: [{fact: lrcx_risk, role: primary}, {fact: asml_rival, role: secondary}, {fact: klac_share, role: exposure}, {fact: lrcx_share, role: exposure}, {fact: amat_share, role: exposure}, {fact: asml_share, role: exposure}, {fact: rule_exempt, role: contrary}, {fact: year_sunset, role: contrary}]
+  - horizon: 1-3y
+    branch: 3
+    links:
+      - from: event
+        to: theme_china_chips
+        part: 4
+        direction: unclear
+        kind: inference
+        mechanism_th: ผู้ผลิตชิปจีนอาจได้ลูกค้าในประเทศเพิ่ม แต่ก็อาจซื้อเครื่องจักรต่างชาติได้ยากขึ้น ทิศทางรวมจึงยังไม่ชัด
+        counter_reason_th: ร่างห้ามส่งสินค้าที่ถูกคุมไปยังโรงงานชิปขั้นสูงของบริษัทจีน ซึ่งอาจทำให้ขยายกำลังผลิตได้ช้าลง
+        disproved_by_th: ยอดขายและกำลังผลิตของผู้ผลิตชิปจีนเปลี่ยนไปทางเดียวกันชัดเจนหลังกฎเริ่มใช้
+        evidence: [{fact: asml_rival, role: secondary}, {fact: rule_china_fab, role: contrary}]

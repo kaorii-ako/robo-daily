@@ -4,10 +4,11 @@
 {% for e in r.evidence %}<p class="meta">{{ {"yes": "ตรงกับ", "no": "ไม่ตรงกับ", "other_time": "เวลาอื่นของวันเดียวกัน"}[e.agrees] }} {{ e.source }}: {{ e.shown }}</p>{% endfor %}</li>{% endmacro %}
 {% block content %}
 <div class="lead"><h1>ตรวจบรีฟเช้า</h1><p>พบ {{ total }} รายการในบรีฟวันที่ {{ thai_day }} เรื่องเด่นใช้ได้เฉพาะรายการที่ยืนยันแล้ว</p>
+{% if blocked %}<p class="gap">ซ่อน {{ blocked }} รายการ เพราะไม่มีแหล่งอ้างอิง และนำไปใช้ในหน้าใดไม่ได้</p>{% endif %}
 <div class="chips">{% for name, key, n in counts %}<span class="state {{ key }}">{{ name }} {{ n }}</span>{% endfor %}</div></div>
 <section class="card"><h2>ข้อมูลขัดแย้ง</h2>{% if conflicts %}<ul class="claims">{% for r in conflicts %}{{ row(r) }}{% endfor %}</ul>{% else %}<p>ไม่พบ</p>{% endif %}</section>
 <section class="card"><h2>วันเดียวกันแต่คนละเวลา</h2><p>ใช้ได้เมื่อระบุเวลากำกับเท่านั้น</p>{% if times %}<ul class="claims">{% for r in times %}{{ row(r) }}{% endfor %}</ul>{% else %}<p>ไม่พบ</p>{% endif %}</section>
-<section class="card"><h2>ส่วนที่ระบบอ่านไม่เข้าใจ</h2>{% if unread %}<ul class="claims">{% for u in unread %}<li><p>{{ u.text }}</p><p class="meta">{{ u.reason }}</p></li>{% endfor %}</ul>{% else %}<p>อ่านได้ครบทุกหัวข้อ</p>{% endif %}</section>
-<section class="card internal"><h2>{{ labels.internal }}</h2><p>คำแนะนำและความเห็นจากบรีฟ ใช้เป็นข้อมูลประกอบสำหรับผู้เขียนมุมมองของ Robowealth ห้ามเผยแพร่</p><ul class="claims">{% for name, text in internal %}<li><p>{{ text }}</p><p class="meta">{{ name }}</p></li>{% endfor %}</ul></section>
+<section class="card"><h2>ส่วนที่ระบบอ่านไม่เข้าใจ</h2>{% if unread %}<p>{{ unread }} รายการ ให้เปิดบรีฟต้นฉบับเพื่ออ่าน</p>{% else %}<p>อ่านได้ครบทุกหัวข้อ</p>{% endif %}</section>
+<section class="card internal"><h2>{{ labels.internal }}</h2><p>ซ่อนคำแนะนำและความเห็นจากบรีฟ {{ internal }} รายการ เพราะไม่มีแหล่งอ้างอิง</p></section>
 <section class="card"><h2>รายการทั้งหมด</h2>{% for name, rows in sections %}<details><summary>{{ name }} {{ rows|length }} รายการ</summary><ul class="claims">{% for r in rows %}{{ row(r) }}{% endfor %}</ul></details>{% endfor %}</section>
 {% endblock %}

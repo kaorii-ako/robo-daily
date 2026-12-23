@@ -9,8 +9,8 @@
 </head>
 <body>
 <header class="top"><div>
-  <a class="brand" href="/preview/{{ day }}">Robowealth</a>
-  {% block switch %}{% endblock %}
+  <a class="brand" href="/">Robowealth</a>
+  <div class="tools">{% block switch %}{% endblock %}{% if user() %}<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ user().csrf }}"><button class="quiet" type="submit">ออก</button></form>{% endif %}</div>
 </div></header>
 <main>
 {% if draft %}

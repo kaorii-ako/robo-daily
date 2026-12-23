@@ -7,8 +7,7 @@
 {% if chart %}<figure class="card" style="margin-inline:0"><figcaption><h2>{{ chart.title }}</h2></figcaption>{{ chart.svg }}<p class="meta">ที่มา: {{ chart.source }}, {{ chart.period }}</p></figure>{% endif %}
 {% for s in sections %}<section class="card"><h2>{{ s.heading }}</h2>{{ parts.blocks(s.blocks) }}</section>{% endfor %}
 {% if table %}<section class="card"><h2>ตารางข้อมูล</h2>{{ parts.table(table) }}</section>{% endif %}
-<section class="card"><h2>มุมมองของ Robowealth</h2>
-{% if view %}{{ parts.blocks(view) }}{% else %}<p class="gap">{{ labels.view_empty }}</p>{% endif %}</section>
+{% if view %}<section class="card"><h2>มุมมองของ Robowealth</h2>{{ parts.blocks(view) }}</section>{% endif %}
 {% if disclosure %}<p class="gap">{{ disclosure }}</p>{% endif %}
 </article>
 {{ parts.sources(citations) }}

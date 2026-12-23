@@ -1,3 +1,9 @@
-primary: [federalreserve.gov, treasury.gov, stlouisfed.org, bot.or.th, set.or.th, sec.or.th, sec.gov, bls.gov, bea.gov, conference-board.org, moc.go.th, tpso.go.th, nesdc.go.th, ecb.europa.eu, boj.or.jp, eia.gov]
-news: [cnbc.com, bloomberg.com, reuters.com, nasdaq.com, kaohooninternational.com, kaohoon.com, infoquest.co.th, bangkokpost.com, nationthailand.com, brecorder.com, investing.com, marketindex.com.au, thestreet.com, finance.yahoo.com, freemalaysiatoday.com, isimarkets.com]
+primary: [congress.gov, govinfo.gov, house.gov, senate.gov, whitehouse.gov, archives.gov, vaneck.com, invesco.com, federalreserve.gov, treasury.gov, stlouisfed.org, bot.or.th, set.or.th, sec.or.th, sec.gov, bls.gov, bea.gov, conference-board.org, moc.go.th, tpso.go.th, nesdc.go.th, ecb.europa.eu, boj.or.jp, eia.gov]
+news: [npr.org, abcnews.com, nbcnews.com, apnews.com, bgov.com, cnbc.com, bloomberg.com, reuters.com, nasdaq.com, kaohooninternational.com, kaohoon.com, infoquest.co.th, bangkokpost.com, nationthailand.com, brecorder.com, investing.com, marketindex.com.au, thestreet.com, finance.yahoo.com, freemalaysiatoday.com, isimarkets.com, scmp.com, thestar.com.my, qz.com]
 weak: [substack.com, kucoin.com, cryptonomist.ch, fxnx.com, swingfolio.com, fourweekmba.com, heygotrade.com, impactwealth.org, moneymagpie.com, stockmarketwatch.com, streetstats.finance, finpip.com, zerohedge.com, investrade.com, admiralmarkets.com, businessamlive.com]
+owners:
+  us-government: [congress.gov, govinfo.gov, house.gov, senate.gov, whitehouse.gov, archives.gov]
+  comcast-versant: [cnbc.com, nbcnews.com]
+  bloomberg: [bloomberg.com, bgov.com]
+  disney: [abcnews.com]
+  npr: [npr.org]

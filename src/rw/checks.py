@@ -161,10 +161,6 @@ def disclosure(model, text):
     return None
 
 
-def check_view(view):
-    return [] if any(block["text"].strip() for block in view) else ["มุมมองของ Robowealth: รอทีมจัดการลงทุน"]
-
-
 def spelling_notes(text):
     words = suspect_words(text)
     return [f"{NOTE} คำที่ไม่พบในพจนานุกรม โปรดตรวจการสะกด: {', '.join(words)}"] if words else []

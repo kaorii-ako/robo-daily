@@ -28,9 +28,20 @@ def closed_sessions(history, market, until):
     return history[done]
 
 
-def fetch_one(symbol):
+def fill_last(history, ticker, market):
+    if market == "ALWAYS" or history.empty or history.Close.iloc[-1] == history.Close.iloc[-1]:
+        return history
+    about = ticker.get_history_metadata()
+    at = about.get("regularMarketTime")
+    if hasattr(at, "date") and at.date() == history.index[-1].date() and at.time() >= time.fromisoformat(load("instruments")["close_times"][market]):
+        history.loc[history.index[-1], "Close"] = about["regularMarketPrice"]
+    return history
+
+
+def fetch_one(symbol, market):
     ticker = yfinance.Ticker(symbol)
     history = ticker.history(period="3mo", auto_adjust=True)
+    history = fill_last(history, ticker, market)
     previous = None
     if len(history) == 1:
         try:
@@ -45,7 +56,7 @@ def fetch(until):
 
     result, entries, last_only = Result(), list(instruments()), []
     with ThreadPoolExecutor(8) as pool:
-        jobs = [(entry, pool.submit(fetch_one, entry[0])) for entry in entries]
+        jobs = [(entry, pool.submit(fetch_one, entry[0], entry[3]["market"])) for entry in entries]
     for (symbol, label, _, spec), job in jobs:
         try:
             history, previous = job.result()
@@ -58,7 +69,7 @@ def fetch(until):
         except Exception as error:
             result.gaps.append(f"Yahoo Finance: {label} ({str(error)[:80]})")
             continue
-        days = [(stamp.date().isoformat(), float(row.Close), float(row.Volume)) for stamp, row in history.iterrows()]
+        days = [(stamp.date().isoformat(), float(row.Close), float(row.Volume) if row.Volume == row.Volume else None) for stamp, row in history.iterrows()]
         result.points += [{"series": f"px.{symbol}", "day": d, "value": v, "volume": q} for d, v, q in days]
         if len(days) > 1:
             previous = days[-2][1]

@@ -1,8 +1,9 @@
 import json
+import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
-from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, UniqueConstraint, create_engine
+from sqlalchemy import DDL, JSON, CheckConstraint, Computed, ForeignKey, String, UniqueConstraint, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, validates
 
 from rw.config import data_dir
@@ -13,6 +14,16 @@ FACT_STATUSES = ("confirmed", "single_source", "conflict", "unverified")
 STATUSES = ("draft", "reviewed", "approved", "published")
 STORY_KINDS = ("equity_th", "equity_us", "fund", "theme")
 AUDIENCES = ("retail", "institutional")
+VERSION = 3
+LEGAL = ("proposed", "passed_one", "passed", "signed", "in_force", "not_applicable", "reversed", "failed")
+OUTCOMES = ("not_applicable", "pending", "signed", "unsigned_law", "vetoed", "overridden", "died_unsigned")
+DIRECTIONS = ("negative", "positive", "unclear")
+CONFIDENCE = ("low", "medium", "high")
+WARNINGS = ("none", "watch", "caution", "elevated")
+HORIZONS = ("3-12m", "1-3y")
+STATES = ("open", "superseded", "closed")
+ITEMS = ("event", "text", "day", "group")
+ROLES = ("viewer", "reviewer", "admin")
 
 
 def one_of(column, values):
@@ -23,14 +34,33 @@ class Base(DeclarativeBase):
     type_annotation_map = {dict: JSON, list: JSON}
 
 
-class Source(Base):
-    __tablename__ = "source"
+def last_date(period):
+    return (re.findall(r"\d{4}-\d{2}(?:-\d{2})?", period or "") or [period])[-1]
+
+
+class Feed(Base):
+    __tablename__ = "feed"
     __table_args__ = (one_of("licence_status", LICENCES),)
     id: Mapped[int] = mapped_column(primary_key=True)
     key: Mapped[str] = mapped_column(unique=True)
     name: Mapped[str] = mapped_column(unique=True)
     licence_status: Mapped[str] = mapped_column(default="demo_only")
     terms_url: Mapped[str]
+
+
+class Source(Base):
+    __tablename__ = "source"
+    __table_args__ = (one_of("licence_status", LICENCES), CheckConstraint("tier IN (1, 2, 3)", name="tier_allowed"), CheckConstraint("url LIKE 'http://%' OR url LIKE 'https://%'", name="url_is_web"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    publisher: Mapped[str]
+    title: Mapped[str] = mapped_column(default="")
+    url: Mapped[str] = mapped_column(unique=True)
+    tier: Mapped[int]
+    owner_group: Mapped[str | None]
+    origin: Mapped[str | None]
+    published_at: Mapped[str | None]
+    fetched_at: Mapped[str]
+    licence_status: Mapped[str] = mapped_column(default="demo_only")
 
 
 class Snapshot(Base):
@@ -68,21 +98,27 @@ class Fact(Base):
         UniqueConstraint("snapshot_id", "ref"),
         one_of("kind", FACT_KINDS),
         one_of("status", FACT_STATUSES),
+        CheckConstraint("value_type IN ('number', 'text', 'date')", name="value_type_allowed"),
         CheckConstraint("kind NOT IN ('observed','reported') OR source_url IS NOT NULL", name="source_url_required"),
         CheckConstraint("kind != 'reported' OR published_at IS NOT NULL", name="published_at_required"),
         CheckConstraint("kind NOT IN ('calculated','hypothetical') OR formula IS NOT NULL", name="formula_required"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
-    snapshot_id: Mapped[int] = mapped_column(ForeignKey("snapshot.id"), index=True)
-    ref: Mapped[int]
+    snapshot_id: Mapped[int | None] = mapped_column(ForeignKey("snapshot.id"), index=True)
+    ref: Mapped[int | None]
     key: Mapped[str] = mapped_column(index=True)
     label: Mapped[str]
+    statement: Mapped[str] = mapped_column(default=lambda row: row.get_current_parameters()["label"])
     kind: Mapped[str]
     value_type: Mapped[str]
     value: Mapped[str] = mapped_column(String(300))
+    value_text: Mapped[str | None] = mapped_column(Computed("CASE value_type WHEN 'text' THEN value END", persisted=False))
+    value_number: Mapped[float | None] = mapped_column(Computed("CASE value_type WHEN 'number' THEN CAST(value AS REAL) END", persisted=False))
+    value_date: Mapped[str | None] = mapped_column(Computed("CASE value_type WHEN 'date' THEN value END", persisted=False))
     unit: Mapped[str] = mapped_column(default="")
     previous: Mapped[str | None]
     period: Mapped[str]
+    as_of: Mapped[str] = mapped_column(default=lambda row: last_date(row.get_current_parameters()["period"]))
     source_name: Mapped[str]
     source_url: Mapped[str | None]
     published_at: Mapped[datetime | None]
@@ -169,27 +205,302 @@ class Briefing(Item, Base):
         return sections
 
 
+class FactSource(Base):
+    __tablename__ = "fact_source"
+    __table_args__ = (CheckConstraint("supports IN (0, 1)", name="supports_allowed"),)
+    fact_id: Mapped[int] = mapped_column(ForeignKey("fact.id"), primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("source.id"), primary_key=True)
+    supports: Mapped[int]
+
+
+class FactInput(Base):
+    __tablename__ = "fact_input"
+    __table_args__ = (CheckConstraint("fact_id != input_id", name="not_its_own_input"),)
+    fact_id: Mapped[int] = mapped_column(ForeignKey("fact.id"), primary_key=True)
+    input_id: Mapped[int] = mapped_column(ForeignKey("fact.id"), primary_key=True)
+
+
+class Event(Base):
+    __tablename__ = "event"
+    __table_args__ = (one_of("legal_status", LEGAL), one_of("outcome", OUTCOMES))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(unique=True)
+    title_th: Mapped[str]
+    summary_th: Mapped[str]
+    event_type: Mapped[str]
+    first_seen: Mapped[str]
+    verified_at: Mapped[str]
+    legal_status: Mapped[str]
+    outcome: Mapped[str]
+    condition_th: Mapped[str] = mapped_column(default="")
+    received_on: Mapped[str | None]
+    persistence_months: Mapped[int]
+    material_score: Mapped[float]
+    score_json: Mapped[dict]
+    details_json: Mapped[dict]
+    view_th: Mapped[str] = mapped_column(default="")
+    version: Mapped[int]
+    input_hash: Mapped[str]
+
+
+class EventFact(Base):
+    __tablename__ = "event_fact"
+    event_id: Mapped[int] = mapped_column(ForeignKey("event.id"), primary_key=True)
+    fact_id: Mapped[int] = mapped_column(ForeignKey("fact.id"), primary_key=True)
+
+
+class StatusCheck(Base):
+    __tablename__ = "status_check"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("event.id"), index=True)
+    checked_at: Mapped[str]
+    same: Mapped[bool]
+    found: Mapped[list] = mapped_column(default=list)
+
+
+class EventPart(Base):
+    __tablename__ = "event_part"
+    __table_args__ = (UniqueConstraint("event_id", "position"), one_of("legal_status", LEGAL))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("event.id"))
+    position: Mapped[int]
+    name_th: Mapped[str]
+    start_th: Mapped[str]
+    legal_status: Mapped[str]
+    days_after_law: Mapped[int]
+    extra_days: Mapped[int] = mapped_column(default=0)
+    starts_on: Mapped[str | None]
+    fact_id: Mapped[int] = mapped_column(ForeignKey("fact.id"))
+
+
+class Weight(Base):
+    __tablename__ = "weight"
+    __table_args__ = (UniqueConstraint("fund", "symbol", "as_of"), CheckConstraint("weight BETWEEN 0 AND 1", name="weight_range"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fund: Mapped[str]
+    symbol: Mapped[str]
+    name: Mapped[str]
+    weight: Mapped[float]
+    as_of: Mapped[str]
+    source_id: Mapped[int] = mapped_column(ForeignKey("source.id"))
+
+
+class Chain(Base):
+    __tablename__ = "chain"
+    __table_args__ = (UniqueConstraint("event_id", "horizon", "version", "branch"), one_of("horizon", HORIZONS))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("event.id"))
+    horizon: Mapped[str]
+    version: Mapped[int]
+    created_at: Mapped[str]
+    branch: Mapped[int] = mapped_column(default=1)
+
+
+class ChainLink(Base):
+    __tablename__ = "chain_link"
+    __table_args__ = (
+        UniqueConstraint("chain_id", "position"), CheckConstraint("position BETWEEN 1 AND 3", name="position_range"),
+        one_of("direction", DIRECTIONS), one_of("kind", ("fact", "supported", "inference")),
+        one_of("link_confidence", CONFIDENCE), one_of("chain_confidence", CONFIDENCE),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chain_id: Mapped[int] = mapped_column(ForeignKey("chain.id"))
+    position: Mapped[int]
+    from_node: Mapped[str]
+    to_node: Mapped[str]
+    direction: Mapped[str]
+    kind: Mapped[str]
+    mechanism_th: Mapped[str]
+    counter_reason_th: Mapped[str]
+    disproved_by_th: Mapped[str]
+    link_confidence: Mapped[str]
+    chain_confidence: Mapped[str]
+    inputs_json: Mapped[dict]
+
+
+class LinkEvidence(Base):
+    __tablename__ = "link_evidence"
+    __table_args__ = (one_of("role", ("primary", "secondary", "exposure", "analog", "contrary")),)
+    link_id: Mapped[int] = mapped_column(ForeignKey("chain_link.id"), primary_key=True)
+    fact_id: Mapped[int] = mapped_column(ForeignKey("fact.id"), primary_key=True)
+    role: Mapped[str] = mapped_column(primary_key=True)
+
+
+class Warning(Base):
+    __tablename__ = "warning"
+    __table_args__ = (
+        UniqueConstraint("event_id", "node", "horizon", "version"), one_of("level", WARNINGS), one_of("state", STATES),
+        CheckConstraint("(state = 'open') = (ended_at IS NULL)", name="ended_when_not_open"),
+        CheckConstraint("state != 'closed' OR length(trim(end_reason_th)) > 0", name="close_reason_required"),
+        CheckConstraint("(state = 'superseded') = (superseded_by IS NOT NULL)", name="new_version_required"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("event.id"))
+    chain_id: Mapped[int] = mapped_column(ForeignKey("chain.id"))
+    node: Mapped[str]
+    horizon: Mapped[str]
+    version: Mapped[int]
+    level: Mapped[str]
+    reasons_json: Mapped[list]
+    opened_at: Mapped[str]
+    review_by: Mapped[str]
+    state: Mapped[str] = mapped_column(default="open")
+    superseded_by: Mapped[int | None]
+    ended_at: Mapped[str | None]
+    end_reason_th: Mapped[str | None]
+
+
+class ExpertView(Base):
+    __tablename__ = "expert_view"
+    __table_args__ = (one_of("stance", ("positive", "neutral", "cautious")), one_of("retail_status", ("cleared", "team_only")), CheckConstraint("retail_status != 'cleared' OR cleared_by IS NOT NULL", name="clearing_person_required"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    firm: Mapped[str]
+    unit: Mapped[str]
+    author: Mapped[str | None]
+    node: Mapped[str]
+    stance: Mapped[str]
+    horizon: Mapped[str | None]
+    summary_th: Mapped[str]
+    published_at: Mapped[str]
+    source_id: Mapped[int] = mapped_column(ForeignKey("source.id"))
+    retail_status: Mapped[str] = mapped_column(default="team_only")
+    still_current: Mapped[bool] = mapped_column(default=False)
+    cleared_by: Mapped[str | None]
+    cleared_at: Mapped[str | None]
+
+
+class Day(Base):
+    __tablename__ = "day"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[str] = mapped_column(unique=True)
+    snapshot_id: Mapped[int] = mapped_column(ForeignKey("snapshot.id"))
+    event_ids: Mapped[list] = mapped_column(default=list)
+    left_out: Mapped[list] = mapped_column(default=list)
+    view_th: Mapped[str] = mapped_column(default="")
+    view_by: Mapped[str | None]
+    view_at: Mapped[str | None]
+
+
+class Claim(Base):
+    __tablename__ = "claim"
+    __table_args__ = (
+        one_of("direction", DIRECTIONS), one_of("confidence", CONFIDENCE), one_of("warning_level", WARNINGS),
+        CheckConstraint("json_valid(chain_json) AND json_array_length(chain_json) > 0", name="chain_copy_required"),
+        CheckConstraint("length(trim(approved_by)) > 0", name="approver_required"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chain_id: Mapped[int] = mapped_column(ForeignKey("chain.id"))
+    node: Mapped[str]
+    direction: Mapped[str]
+    confidence: Mapped[str]
+    warning_level: Mapped[str]
+    text_th: Mapped[str]
+    condition_th: Mapped[str] = mapped_column(default="")
+    benchmark: Mapped[str | None]
+    neutral_band_json: Mapped[dict]
+    base_rate_json: Mapped[dict]
+    chain_json: Mapped[list]
+    published_at: Mapped[str]
+    approved_by: Mapped[str]
+    content_hash: Mapped[str]
+    supersedes_id: Mapped[int | None] = mapped_column(ForeignKey("claim.id"))
+
+
+class ClaimResult(Base):
+    __tablename__ = "claim_result"
+    __table_args__ = (CheckConstraint("weeks IN (4, 13, 26, 52, 104, 156)", name="weeks_allowed"), one_of("outcome", ("right", "wrong", "unclear", "no_data")))
+    claim_id: Mapped[int] = mapped_column(ForeignKey("claim.id"), primary_key=True)
+    weeks: Mapped[int] = mapped_column(primary_key=True)
+    node_return: Mapped[float | None]
+    benchmark_return: Mapped[float | None]
+    relative_return: Mapped[float | None]
+    outcome: Mapped[str]
+    checked_at: Mapped[str]
+
+
+class User(Base):
+    __tablename__ = "user"
+    __table_args__ = (one_of("role", ROLES), CheckConstraint("length(trim(username)) > 0", name="username_required"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(unique=True)
+    password_hash: Mapped[str]
+    role: Mapped[str]
+
+
+class LoginSession(Base):
+    __tablename__ = "login_session"
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+    csrf: Mapped[str]
+    expires_at: Mapped[str]
+
+
 class Approval(Base):
     __tablename__ = "approval"
-    __table_args__ = (CheckConstraint("length(trim(actor)) > 0", name="actor_required"),)
+    __table_args__ = (one_of("item_type", ITEMS), CheckConstraint("length(trim(label)) > 0", name="label_required"))
     id: Mapped[int] = mapped_column(primary_key=True)
     item_type: Mapped[str]
     item_id: Mapped[int]
-    actor: Mapped[str]
-    approved_at: Mapped[datetime]
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+    label: Mapped[str]
+    approved_at: Mapped[str]
     content_hash: Mapped[str]
+
+
+class Audit(Base):
+    __tablename__ = "audit_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[str]
+    actor: Mapped[str]
+    action: Mapped[str]
+    detail: Mapped[dict] = mapped_column(default=dict)
+
+
+LOCKED = {"claim": "NEW.id = id", "claim_result": "NEW.claim_id = claim_id AND NEW.weeks = weeks", "audit_log": "NEW.id = id", "approval": "NEW.id = id"}
+for table, same in LOCKED.items():
+    for action, moment in (("insert", "BEFORE INSERT"), ("update", "BEFORE UPDATE"), ("delete", "BEFORE DELETE")):
+        when = f"WHEN EXISTS (SELECT 1 FROM {table} WHERE {same}) " if action == "insert" else ""
+        event.listen(Base.metadata, "after_create", DDL(
+            f"CREATE TRIGGER IF NOT EXISTS {table}_no_{action} {moment} ON {table} {when}BEGIN SELECT RAISE(ABORT, 'published records in {table} cannot change'); END"
+        ))
+
+
+class NeedsMigration(Exception):
+    pass
 
 
 _engines = {}
 
 
+def connect(path):
+    made = create_engine(f"sqlite:///{path}", json_serializer=lambda value: json.dumps(value, ensure_ascii=False))
+
+    @event.listens_for(made, "connect")
+    def protect(connection, _):
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA recursive_triggers = ON")
+
+    return made
+
+
+def create(made):
+    Base.metadata.create_all(made)
+    with made.begin() as connection:
+        connection.execute(text(f"PRAGMA user_version = {VERSION}"))
+
+
 def engine():
     path = data_dir() / "rw.sqlite"
     if path not in _engines:
-        _engines[path] = create_engine(
-            f"sqlite:///{path}", json_serializer=lambda value: json.dumps(value, ensure_ascii=False)
-        )
-        Base.metadata.create_all(_engines[path])
+        made = connect(path)
+        with made.connect() as connection:
+            version = connection.execute(text("PRAGMA user_version")).scalar()
+            used = connection.execute(text("SELECT count(*) FROM sqlite_master WHERE type = 'table'")).scalar()
+        if used and version != VERSION:
+            made.dispose()
+            raise NeedsMigration("ฐานข้อมูลเป็นรุ่นเก่า ให้รัน uv run rw migrate ก่อน")
+        create(made)
+        _engines[path] = made
     return _engines[path]
 
 

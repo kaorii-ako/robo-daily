@@ -1,57 +1,59 @@
 # Handoff
 
-**Updated**: 22 December 2026. Phase 1 of the new brief is ready for review, except the Gemini half of the model comparison.
+**Updated**: 23 December 2026. `group-impact-spec.md` (version 1.1) now leads. Its steps 1 and 2 are built and wait for the owner's review. Do not start step 3 or the daily summary page before that.
 
 ## Run it
 ```sh
 uv sync
+uv run rw migrate                    # once, only for a database made before 23 December
+uv run rw user NAME --role reviewer  # asks for a password, run it in a normal terminal
+uv run rw event fixtures/chip-law    # saves the chip bill and prints the inputs of every link
+uv run rw serve                      # http://127.0.0.1:8000, login required
+uv run pytest
+```
+The older morning briefing pages still work under `/preview/DATE`, for reviewers only:
+```sh
 uv run rw --date 2026-12-22 collect
 uv run rw brief robowealth-files/briefing-2026-12-22.txt
 uv run rw --date 2026-12-22 facts --skip-news
 uv run rw --date 2026-12-22 write stories
-uv run rw serve                 # http://127.0.0.1:8000/preview/2026-12-22
-uv run pytest
 ```
-The briefing can also be pasted or uploaded at `/import`. `write stories --replay` rebuilds the pages from saved AI answers, with no key or network. `rw` returns 2 when it finishes with gaps or failed checks. `./run-reader.sh` is needed only for `rw facts` without `--skip-news` and for `rw compare local`.
+`rw` returns 2 when it finishes with gaps or failed checks. `./run-reader.sh` is needed only for `rw facts` without `--skip-news` and for `rw compare local`.
+
+## Groups and events (steps 1 and 2)
+- `config/groups.yaml` holds groups, proxies, benchmarks and fund links, all unapproved by the investment team. `src/rw/groups.py` checks them and calculates coverage and index weights.
+- `src/rw/impact_rules.py` is an unchanged copy of the reference file. `src/rw/events.py` prepares its inputs, applies the caps, saves everything and runs the validation codes.
+- `fixtures/chip-law/event.yaml` holds the facts, links and Thai text of the chip bill, written by hand from saved official files. No Gemini call was used.
+- To record the president's decision, edit `outcome`, `received_on` and `law_on` in that file and run `rw event` again. A failed bill closes the warnings with a reason. A law gets a date for each part.
+- The Nasdaq-100 link is hidden until QQQ weights dated 21 December or later are in `weights.csv`. Invesco's file could not be downloaded automatically (error 406), so save it by hand.
+- Login, roles, CSRF tokens, login limits and an audit log are in `src/rw/accounts.py` and `src/rw/web.py`. Approvals are labelled as internal tests.
+- To move to a company server, put it behind an HTTPS proxy, set `RW_DATA_DIR`, and add the address to `hosts` in `config/config.yaml`.
+- The old database is kept as `data/rw-before-v2-*.sqlite`.
+- Screenshots and the daily summary sketch are in `docs/review/step-2/`.
+- Not built yet: claims and the track record (tables only), expert views (table only), group pages, the model check for E301 and E302, and a form for the Robowealth view.
 
 ## Works
 - **Importer**: reads the briefing into claims with value, unit, date, time of day, link and section. Unknown headings and uneven tables are shown to the reviewer. Tested on tab and space layouts.
 - **Fact checker**: compares each claim with Yahoo, US Treasury, FRED, the Bank of Thailand and hand-found second sources. Both known errors are flagged.
 - **Internal panel**: section 11, opinions, targets and support levels appear only under "ภายในเท่านั้น" on `/preview/DATE/check`. They are never stored as facts or sent to the writer.
 - **Lead story**: both versions use confirmed facts, calculations and labelled examples only, and must use the figures that answer the main question.
-- **Robowealth view**: the AI cannot write it. It shows "รอทีมจัดการลงทุน" and counts as a failed check.
+- **Robowealth view**: the AI cannot write it. It is hidden when empty.
 - Prices stop at 08:00 Bangkok on the edition date, and moves are adjusted for dividends and splits.
-- 105 tests pass. Pages were checked at 390 and 1440 px.
 
-## Stock pages
-- Front page is now stocks. `uv run rw --date DAY stocks` collects prices, headlines, earnings, scores and the backtest into `data/snapshots/DAY/stocks.json`; `src/rw/pages.py` builds the wording from those numbers. The company and adviser pages were removed.
-- `config/themes.yaml` holds theme members (top ETF holdings, not every stock). `config/stock_notes.yaml` holds dated causes with sources, written by hand each day; without a note the page says no confirmed cause was found.
-- Turning points: `src/rw/turning_point.py`. In the backtest, turned-up signals were higher after 20 days 54% of the time against 59% on ordinary days, so they only describe the chart. Today's members only, so results carry survivorship bias.
-- Not built: news tone from negative to positive (shows "ข้อมูลไม่พอ"), alerts, stock video and voice, approval for stock pages. Yahoo returns no headlines for Thai stocks. Yahoo earnings are not checked against filings.
-- `uv run rw --date 2026-12-22 export FOLDER` writes the shareable pages and stops if internal content or links are found.
-- The site's terms ban unapproved bots and copying its content. Only link to it. Do not read it automatically again without written permission.
-- Robowealth's published 2026 themes (China technology, rare earths, mining, energy, defence; Positioning, 16 February 2026) are a starting point for Phase 5. Never use them to fill the Robowealth view.
-
-## Online draft
-- Vercel project `robo-daily-draft`: a preview of the stock, theme and bond story pages only, behind a Vercel login. The check page is never uploaded, because it shows section 11.
-- Colleagues use a share link that ends on 21 January 2027. The link is a secret, so it is not written here. It can be revoked in Vercel.
-- https://robo-daily-draft.vercel.app is public and holds only a blank placeholder. Never use `vercel deploy --prod` for drafts.
-
-- The code lives in a private GitHub repository. `vercel.json` turns off deployments for code branches, because Vercel publishes the production branch publicly. Only the `site` branch (exported pages) deploys, as a locked preview. Run `./publish-draft.sh DAY` to update it; the address and share link stay the same.
+## Online
+- Nothing new is online, and no share links work. The stock version was taken down on 23 December and stays in Git (commit `5cf5db1` and the `site` branch).
+- Two older drafts of the first company page remain on Vercel behind the owner's login. https://robo-daily-draft.vercel.app is public and shows only "Private draft."
+- The Vercel plan is Hobby. It can require a login, but only the account owner can pass it, so colleagues cannot be let in without a share link. Upload nothing until that changes.
+- `vercel.json` turns off automatic deployments. Never use `vercel deploy --prod` for drafts.
+- Robowealth's terms ban unapproved bots and copying its content. Only link to it, and never read it automatically.
 - Section 11 of the sample briefing is invented text. The original must never be committed.
 
 ## Off or not started
 - The AI-written 12-section page is off (`briefing_page` in `config/config.yaml`).
-- Not started: the form for writing the view, approval, video, voice, news API choice, scoring, themes, turning points, reminders, scheduler, JSON API, `make demo`. The section 11 leak test must also cover scripts and the API once they exist.
+- Not started: the form for writing the view, video, voice, news API choice, scheduler, JSON API, `make demo`. The section 11 leak test must also cover scripts and the API once they exist.
 
-## Updated phases, with a stop after each
-1. Done except the Gemini half of the model comparison: importer, fact checker and the 22 December lead story.
-2. Video pilot of 3 to 4 minutes from the sample script.
-3. Full retail episode, review screen and approval.
-4. Institutional episode, live sources, scoring, fund holders, feed.
-   - 4b. Big firm views ("มุมมองจากสถาบันใหญ่"), after the live sources. Added to the brief on 22 December, not started.
-5. Themes, turning points, backtest, news change, reminders.
-6. Scheduler, JSON API, README, demo script.
+## Next
+Follow the build order in section 19 of `group-impact-spec.md`. The video and voice work moves to its step 5.
 
 ## Findings
 - The briefing gives the SET close as 1,441.74. Yahoo gives 1,451.74, and Friday's 1,441.21 plus the reported 10.53 rise is also 1,451.74. The page marks it as a conflict.
@@ -79,6 +81,8 @@ The briefing can also be pasted or uploaded at `/import`. `write stories --repla
 - ElevenLabs v4 credit rate, and whether Bua costs extra.
 
 ## Needed from the owner
-- Phase 2: Bua voice ID and about 4 minutes of clips.
-- Phase 4: `EDGAR_CONTACT_EMAIL` in `.env`, and free SEC Thailand and Bank of Thailand keys.
-- Phase 5: labels for 60 headlines, and the list of funds Robowealth sells if available.
+- Review of steps 1 and 2, and a login made with `rw user`.
+- A QQQ holdings file dated 21 December or later.
+- Fund links opened by hand, with the date written in `checked_on`.
+- `EDGAR_CONTACT_EMAIL` in `.env` for automatic filings.
+- Later: Bua voice ID and clips, free SEC Thailand and Bank of Thailand keys.

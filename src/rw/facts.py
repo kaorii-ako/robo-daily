@@ -3,11 +3,11 @@ from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 
 from rw import calc, snapshot, verify
 from rw.config import load
-from rw.db import Article, Briefing, Fact, PricePoint, Snapshot, Source, Story, Text, session
+from rw.db import Article, Briefing, Fact, FactInput, FactSource, Feed, PricePoint, Snapshot, Source, Story, Text, last_date, session
 
 MONTHS = "ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.".split()
 PLACEHOLDER = re.compile(r"\{\{fact:(\d+)(\|about)?\}\}")
@@ -64,6 +64,8 @@ def show(value, unit, value_type="number", about=False):
     shapes = {
         "pct": f"{minus}{digits}%",
         "move": signed(number, f"{digits}%"),
+        "share": f"{minus}{digits}%",
+        "change": signed(number, f"{digits}%"),
         "index": f"{minus}{digits}",
         "rate": digits,
         "thb": f"{minus}{digits} บาท",
@@ -100,7 +102,12 @@ def refs_in(text):
 
 def observed(content):
     names = {key: spec["name"] for key, spec in load("sources").items()}
+    best = {}
     for row in content["observations"]:
+        rank = (row["period"], verify.RANK[verify.tier(row["url"])], row["previous"] is not None)
+        if row["key"] not in best or rank > best[row["key"]][0]:
+            best[row["key"]] = rank, row
+    for _, row in best.values():
         yield {
             "key": row["key"],
             "label": row["label"],
@@ -221,6 +228,49 @@ def derived(rows, content):
             yield made("hypothetical", f"calc.fx.{name}_gain", f"ตัวอย่างสมมติ: ผลตอบแทนเป็นเงินบาทเมื่อ{label}", trip["gain"], "move", "(เงินที่ได้คืน ÷ เงินต้น − 1) × 100", inputs, period)
 
 
+def source_for(db, publisher, url, when, published=None, **extra):
+    found = db.scalar(select(Source).where(Source.url == url))
+    if found is None:
+        found = Source(publisher=publisher, url=url, tier=verify.TIERS[verify.tier(url)], owner_group=verify.owner(url), fetched_at=str(when), published_at=str(published)[:10] if published else None, **extra)
+        db.add(found)
+        db.flush()
+    return found
+
+
+def attach(db, fact, when):
+    links = {fact.source_url: (fact.source_name, 1, fact.published_at)} if fact.source_url else {}
+    for item in fact.evidence or []:
+        if item["url"] and item["agrees"] in ("yes", "no"):
+            links.setdefault(item["url"], (item["source"], int(item["agrees"] == "yes"), None))
+    for url, (publisher, supports, published) in links.items():
+        db.add(FactSource(fact_id=fact.id, source_id=source_for(db, publisher, url, when, published).id, supports=supports))
+
+
+def connect_inputs(db, fact, inputs):
+    db.add_all(FactInput(fact_id=fact.id, input_id=n) for n in dict.fromkeys(inputs) if n != fact.id)
+
+
+def unsourced(db, facts):
+    wanted, seen, inputs = {f.id: f for f in facts}, {}, defaultdict(set)
+    fresh = list(wanted)
+    while fresh:
+        seen |= {f.id: f for f in db.scalars(select(Fact).where(Fact.id.in_(fresh)))}
+        for row in db.scalars(select(FactInput).where(FactInput.fact_id.in_(fresh))):
+            inputs[row.fact_id].add(row.input_id)
+        fresh = [n for group in inputs.values() for n in group if n not in seen]
+    linked = set(db.scalars(select(FactSource.fact_id).where(FactSource.fact_id.in_(seen), FactSource.supports == 1)))
+
+    def traced(number, path=()):
+        fact = seen.get(number)
+        if fact is None or number in path:
+            return False
+        if fact.kind in ("calculated", "hypothetical"):
+            return bool(fact.formula and inputs[number]) and all(traced(n, (*path, number)) for n in inputs[number])
+        return number in linked
+
+    return {n for n in wanted if not traced(n)}
+
+
 def clear_drafts(db, saved):
     stories = db.scalars(select(Story.id).where(Story.snapshot_id == saved.id)).all()
     items = [*db.scalars(select(Text).where(Text.story_id.in_(stories))), *db.scalars(select(Briefing).where(Briefing.snapshot_id == saved.id))]
@@ -229,6 +279,9 @@ def clear_drafts(db, saved):
     for item in items:
         db.delete(item)
     db.execute(delete(Story).where(Story.snapshot_id == saved.id))
+    mine = select(Fact.id).where(Fact.snapshot_id == saved.id)
+    db.execute(delete(FactInput).where(or_(FactInput.fact_id.in_(mine), FactInput.input_id.in_(mine))))
+    db.execute(delete(FactSource).where(FactSource.fact_id.in_(mine)))
     db.execute(delete(Fact).where(Fact.snapshot_id == saved.id))
 
 
@@ -258,9 +311,9 @@ def store(edition):
         saved.started_at, saved.finished_at = stamp(content["started_at"]), stamp(content["finished_at"])
         saved.gaps = content["gaps"] + reported["gaps"]
         db.flush()
-        known = {source.key: source for source in db.scalars(select(Source))}
+        known = {source.key: source for source in db.scalars(select(Feed))}
         for key, spec in load("sources").items():
-            source = known.get(key) or Source(key=key)
+            source = known.get(key) or Feed(key=key)
             source.name, source.licence_status, source.terms_url = spec["name"], spec["licence_status"], spec["terms_url"]
             db.add(source)
         seen = set(db.scalars(select(Article.url)))
@@ -276,17 +329,27 @@ def store(edition):
                 entry = old[(point["series"], day)] = PricePoint(series=point["series"], day=day)
                 db.add(entry)
             entry.value, entry.volume = point["value"], point["volume"]
+        kept = {}
         for number, row in enumerate(rows, 1):
             fields = {k: v for k, v in row.items() if k not in ("input_keys", "compare", "match", "rough", "tier")}
             fields["published_at"] = stamp(fields.get("published_at"))
             inputs = [refs[key] for key in row.get("input_keys", []) if key in refs]
-            db.add(Fact(snapshot_id=saved.id, ref=number, inputs=inputs, **fields))
+            dated = last_date(fields["period"])
+            made_fact = Fact(snapshot_id=saved.id, ref=number, inputs=inputs, as_of=dated if dated[:4].isdigit() else str(edition), **fields)
+            db.add(made_fact)
+            db.flush()
+            attach(db, made_fact, saved.finished_at)
+            kept[number] = made_fact
+        for made_fact in kept.values():
+            connect_inputs(db, made_fact, [kept[n].id for n in made_fact.inputs])
         db.commit()
         return len(rows), saved.gaps
 
 
-def edition_facts(db, edition):
+def edition_facts(db, edition, everything=False):
     saved = db.scalar(select(Snapshot).where(Snapshot.edition_date == date.fromisoformat(str(edition))))
     if saved is None:
         raise LookupError(f"ยังไม่มีข้อมูลของวันที่ {edition}")
-    return saved, list(db.scalars(select(Fact).where(Fact.snapshot_id == saved.id).order_by(Fact.ref)))
+    rows = list(db.scalars(select(Fact).where(Fact.snapshot_id == saved.id).order_by(Fact.ref)))
+    blocked = set() if everything else unsourced(db, rows)
+    return saved, [f for f in rows if f.id not in blocked]

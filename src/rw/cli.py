@@ -3,6 +3,8 @@ import sys
 from datetime import date
 
 from rw import config
+from rw.db import NeedsMigration
+from rw.groups import Blocked
 from rw.facts import EditionLocked
 from rw.llm import WriterFailed
 from rw.timing import timed
@@ -69,23 +71,54 @@ def compare(args):
         print(number, result.get("model", ""), result.get("seconds", ""), result.get("error") or result["problems"] or "ผ่าน")
 
 
-def stocks(args):
-    from rw.stocks import collect
+def migrate(args):
+    from rw.migrate import run
 
-    with timed("stocks", args.date):
-        data = collect(args.date)
-    print(f"หุ้น {len(data['stocks'])} ตัว ข้อมูลไม่พอ {data['missing']}")
-    for pick in data["picks"]:
-        print(" ", pick["symbol"], pick["score"], pick["parts"])
-    print("ผลทดสอบย้อนหลัง:", data["backtest"])
+    backup, report = run()
+    for old, new, before, after in report:
+        print(f"{old:12} -> {new:12} ก่อน {before:6} หลัง {after:6}")
+    print("สำเนาฐานข้อมูลเดิม:", backup)
 
 
-def export(args):
+def event(args):
     from pathlib import Path
 
-    from rw.export import run
+    from rw import events
+    from rw.db import session
 
-    print("ส่งออกแล้ว:", ", ".join(run(args.date, Path(args.folder))))
+    with session() as db:
+        saved, changed = events.load_folder(db, Path(args.folder))
+        print(f"{saved.slug} รุ่น {saved.version} {'บันทึกแล้ว' if changed else 'ไม่มีอะไรเปลี่ยน'}")
+        for line in events.explain(db, saved):
+            print(line)
+
+
+def recheck(args):
+    from pathlib import Path
+
+    from rw.db import session
+    from rw.recheck import run
+
+    with session() as db:
+        found = run(db, Path(args.folder))
+        print(f"ตรวจเมื่อ {found.checked_at}:", "สถานะเหมือนเดิม" if found.same else "สถานะเปลี่ยน")
+        for line in found.found:
+            print("  ", line)
+        return 0 if found.same else 2
+
+
+def user(args):
+    from getpass import getpass
+
+    from rw.accounts import add_user
+    from rw.db import session
+
+    password = getpass("รหัสผ่าน (อย่างน้อย 12 ตัวอักษร): ")
+    if password != getpass("พิมพ์อีกครั้ง: "):
+        raise LookupError("รหัสผ่านสองครั้งไม่ตรงกัน")
+    with session() as db:
+        add_user(db, args.name, password, args.role)
+    print(f"เพิ่มผู้ใช้ {args.name} สิทธิ์ {args.role} แล้ว")
 
 
 def serve(args):
@@ -113,15 +146,22 @@ def main():
     command = commands.add_parser("compare")
     command.add_argument("provider", choices=["local", "gemini"])
     command.set_defaults(run=compare)
-    commands.add_parser("stocks").set_defaults(run=stocks)
-    command = commands.add_parser("export")
+    commands.add_parser("migrate").set_defaults(run=migrate)
+    command = commands.add_parser("event")
     command.add_argument("folder")
-    command.set_defaults(run=export)
+    command.set_defaults(run=event)
+    command = commands.add_parser("recheck")
+    command.add_argument("folder")
+    command.set_defaults(run=recheck)
+    command = commands.add_parser("user")
+    command.add_argument("name")
+    command.add_argument("--role", choices=["viewer", "reviewer", "admin"], default="reviewer")
+    command.set_defaults(run=user)
     command = commands.add_parser("serve")
     command.add_argument("--port", type=int, default=8000)
     command.set_defaults(run=serve)
     args = parser.parse_args()
     try:
         sys.exit(args.run(args) or 0)
-    except (WriterFailed, LookupError, EditionLocked, FileNotFoundError) as error:
+    except (WriterFailed, LookupError, EditionLocked, FileNotFoundError, NeedsMigration, Blocked) as error:
         sys.exit(f"ทำไม่สำเร็จ: {error}")
