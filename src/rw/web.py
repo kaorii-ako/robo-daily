@@ -15,10 +15,10 @@ from sqlalchemy import select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import HTMLResponse
 
-from rw import accounts, brief, charts, checks, daily, event_page, events, experts, group_page, publish, recheck, snapshot, verify
+from rw import accounts, brief, charts, checks, claims, daily, event_page, events, experts, group_page, past, publish, recheck, snapshot, trend, verify, weekly
 from rw.cite import MOMENTS, Citations, ranges
 from rw.config import ROOT, load, settings, today
-from rw.db import Briefing, Event, ExpertView, NeedsMigration, PricePoint, Published, Snapshot, Story, Text, session
+from rw.db import Briefing, Claim, Event, ExpertView, MechanismCheck, NeedsMigration, PricePoint, Published, Run, Snapshot, Stage, Story, Text, session
 from rw.facts import PLACEHOLDER, EditionLocked, store, by_ref, display, edition_facts, show, thai_date, thai_period
 from rw.groups import groups
 from rw.write.story import SECTIONS
@@ -45,6 +45,7 @@ SECTION_NAMES = {
     "names": "หุ้นรายตัว", "commodities": "สินค้าโภคภัณฑ์ ค่าเงิน และคริปโต", "credit": "ตราสารหนี้", "flows": "กระแสเงินทุน", "calendar": "ปฏิทิน", "ideas": "ไอเดียการลงทุน", "think": "ประเด็นชวนคิด", "unknown": "ไม่รู้จักหัวข้อ",
 }
 MAX_BRIEF = 1_000_000
+RUN_STAGES = {"collect": "เก็บข่าวและราคา", "facts": "ตรวจตัวเลข", "laws": "ตรวจสถานะร่างกฎหมาย", "stories": "อ่านข่าวและร่างเรื่อง", "prices": "ราคาย้อนหลัง", "claims": "ตรวจมุมมองเดิม", "trend": "แนวโน้มราคากลุ่ม", "pages": "สร้างหน้า"}
 
 
 def simple(name, status=200, **values):
@@ -73,7 +74,7 @@ def admit(request):
         return None, stop(503, str(error))
     if user is None:
         return None, RedirectResponse("/login", 303)
-    if user["role"] not in REVIEWERS and not (path in ("/", "/logout", "/groups") or request.method == "GET" and path.startswith(("/events/", "/days/", "/groups/"))):
+    if user["role"] not in REVIEWERS and not (path in ("/", "/logout", "/groups") or request.method == "GET" and path.startswith(("/events/", "/days/", "/groups/", "/weekly/", "/api/v1/"))):
         return None, stop(403, "บัญชีนี้ไม่มีสิทธิ์เปิดหน้านี้")
     return user, None
 
@@ -198,7 +199,7 @@ def show_day(day: date):
         return day_page(db, day)
 
 
-def sign(db, sent, kind, item, number, title, bodies, facts, content_hash, problems, detail=None, **audit):
+def sign(db, sent, kind, item, number, title, bodies, facts, content_hash, problems, detail=None, after=None, **audit):
     if problems:
         raise HTTPException(409, "ยังไม่ผ่านการตรวจ จึงอนุมัติไม่ได้")
     if sent.get("read") != "yes":
@@ -209,6 +210,8 @@ def sign(db, sent, kind, item, number, title, bodies, facts, content_hash, probl
     if last and last.content_hash == content_hash:
         raise HTTPException(409, "เนื้อหานี้เผยแพร่ไปแล้ว ไม่มีอะไรเปลี่ยน")
     publish.publish(db, kind, item, number, title, bodies, facts, content_hash, USER.get(), detail, **audit)
+    if after:
+        after()
     db.commit()
 
 
@@ -372,8 +375,101 @@ async def approve(slug: str, request: Request):
         problems = events.check(db, item, today()) + recheck.problems(db, item)
         warnings = [{"group": w.node, "horizon": w.horizon, "level": w.level, "opened_at": w.opened_at, "review_by": w.review_by} for w in event_page.shown_warnings(db, item, today()).values()]
         detail = {"legal_status": item.legal_status, "outcome": item.outcome, "warnings": warnings, "groups": sorted({link.to_node for _, link in events.current_links(db, item)})}
-        sign(db, sent, "event", slug, item.id, item.title_th, event_bodies(db, item), event_facts(db, item), event_hash(db, item), problems, detail, slug=item.slug, event_version=item.version)
+        sign(db, sent, "event", slug, item.id, item.title_th, event_bodies(db, item), event_facts(db, item), event_hash(db, item), problems, detail, after=lambda: claims.record(db, item, USER.get(), event_hash(db, item)), slug=item.slug, event_version=item.version)
     return RedirectResponse(f"/events/{slug}", 303)
+
+
+def build_week(db, day):
+    return weekly.build(db, day, pages.get_template("weekly_body.html").render, event_hash)
+
+
+@app.get("/weekly/{day}")
+def show_week(day: date):
+    with session() as db:
+        last = publish.latest(db, "week", weekly.code(day))
+        if not is_reviewer():
+            return frozen(db, last, "page")
+        built = build_week(db, day)
+        problems = built["problems"] + built["waiting"] + built["stale"]
+        approval = None if problems else event_page.approval(db, "week", weekly.number(day), built["hash"])
+        return simple("weekly.html", title="สรุปประจำสัปดาห์", body=Markup(built["body"]), draft=approval is None, problems=problems, approval=approval, built=built, history=waiting_for(db, "week", weekly.code(day), built["hash"], built["cited"]))
+
+
+@app.post("/weekly/{day}/approve")
+async def approve_week(day: date, request: Request):
+    sent = await form(request)
+    with session() as db:
+        built = build_week(db, day)
+        detail = {"day": str(day), "events": [e.slug for e in built["events"]], "moves": built["moves"]}
+        sign(db, sent, "week", weekly.code(day), weekly.number(day), "สรุปประจำสัปดาห์", {"page": built["body"]}, built["cited"], built["hash"], built["problems"] + built["waiting"] + built["stale"], detail, day=str(day))
+    return RedirectResponse(f"/weekly/{day}", 303)
+
+
+@app.get("/review")
+def review():
+    with session() as db:
+        day = db.scalar(select(Snapshot.edition_date).order_by(Snapshot.edition_date.desc()))
+        if day is None:
+            return stop(200, "ยังไม่มีข้อมูล ให้รัน uv run rw collect ก่อน")
+        built, week = build_day(db, day), build_week(db, day)
+        items = [{"name": e.title_th, "url": f"/events/{e.slug}", "done": bool(event_page.approval(db, "event", e.id, event_hash(db, e))), "problems": events.check(db, e, today()) + recheck.problems(db, e)} for e in built["events"]]
+        items.append({"name": "สรุปข่าวเช้านี้", "url": f"/days/{day}", "done": bool(event_page.approval(db, "day", daily.number(day), built["hash"])), "problems": built["problems"] + built["waiting"]})
+        items.append({"name": "สรุปประจำสัปดาห์", "url": f"/weekly/{day}", "done": bool(event_page.approval(db, "week", weekly.number(day), week["hash"])), "problems": week["problems"] + week["waiting"]})
+        runs = [{"id": r.id, "state": {"running": "กำลังทำงาน", "done": "ครบ", "short": "ทำได้บางส่วน", "failed": "ไม่สำเร็จ"}[r.state], "problems": r.problems, "stages": sorted(({"name": RUN_STAGES.get(s.name, s.name), "state": s.state, "seconds": s.seconds, "model": s.model, "at": s.started_at} for s in db.scalars(select(Stage).where(Stage.run_id == r.id))), key=lambda s: s["at"])} for r in db.scalars(select(Run).order_by(Run.started_at.desc()).limit(3))]
+        told = (snapshot.read(day, "stories.json") or {}).get("stories", [])
+        return simple("review.html", title="งานของผู้ตรวจ", items=items, runs=runs, told=told, past=list(past.shown(db)), trend=trend.shown(db))
+
+
+@app.get("/review/record")
+def record_page():
+    with session() as db:
+        return simple("record.html", title="ผลของมุมมองที่ผ่านมา", **claims.shown(db))
+
+
+@app.post("/review/record/{number}")
+async def record_mechanism(number: int, request: Request):
+    sent = await form(request)
+    if sent.get("happened") not in ("yes", "no", "unclear"):
+        raise HTTPException(400, "ต้องเลือกว่ากลไกเกิดขึ้นหรือไม่")
+    with session() as db:
+        if db.get(Claim, number) is None:
+            raise HTTPException(404, "ไม่พบรายการนี้")
+        db.add(MechanismCheck(claim_id=number, happened=sent["happened"], note_th=sent.get("note", "").strip()[:500], checked_by=USER.get()["name"], checked_at=accounts.stamp(accounts.now())))
+        accounts.record(db, USER.get()["name"], "mechanism_checked", claim=number, happened=sent["happened"])
+        db.commit()
+    return RedirectResponse("/review/record", 303)
+
+
+def newest(db, kind):
+    found = {}
+    for row in db.scalars(select(Published).where(Published.item_type == kind).order_by(Published.version)):
+        found[row.item] = row
+    return list(found.values())
+
+
+def envelope(db, row):
+    return {"id": row.item, "title": row.title_th, "version": row.version, "approved_at": row.published_at, "approval_label": publish.describe(db, row)["label"], "correction_note": row.note_th, "as_of": max((f["period"] for f in row.facts_json if re.fullmatch(r"\d{4}-\d{2}-\d{2}", f["period"])), default=None), "sources": [{"name": n, "url": u} for n, u in dict.fromkeys((f["source_name"], f["source_url"]) for f in row.facts_json if f["source_url"])]}
+
+
+@app.get("/api/v1/events")
+def api_events():
+    with session() as db:
+        return [envelope(db, r) | {"groups": r.detail_json.get("groups", []), "legal_status": r.detail_json.get("legal_status"), "warnings": r.detail_json.get("warnings", []), "facts": [{k: f[k] for k in ("label", "shown", "period", "source_url", "caveat")} for f in r.facts_json]} for r in newest(db, "event")]
+
+
+@app.get("/api/v1/groups/{name}")
+def api_group(name: str):
+    with session() as db:
+        row = publish.latest(db, "group", name)
+        if row is None:
+            raise HTTPException(404, "ยังไม่มีหน้ากลุ่มที่ผ่านการอนุมัติ")
+        return envelope(db, row) | {"now": row.detail_json.get("now", [])}
+
+
+@app.get("/api/v1/warnings")
+def api_warnings():
+    with session() as db:
+        return [envelope(db, r) | {"event": r.item, "warning": w} for r in newest(db, "event") for w in r.detail_json.get("warnings", [])]
 
 
 def render(name, saved, **values):
@@ -406,7 +502,7 @@ def edition(day: date):
 
 
 def plain(text, facts):
-    return PLACEHOLDER.sub(lambda m: display(facts[int(m[1])], bool(m[2])) if int(m[1]) in facts else "", text)
+    return PLACEHOLDER.sub(lambda m: display(facts[int(m[1])], bool(m[2])) if int(m[1]) in facts and m[2] != "|cite" else "", text)
 
 
 @app.get("/preview/{day}/briefing")

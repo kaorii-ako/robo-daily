@@ -1,0 +1,10 @@
+[Unit]
+Description=Robowealth morning draft (never publishes)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/projects/RoboWealth
+ExecStart=/usr/bin/env uv run --offline rw daily --edition morning
+Environment=PATH=%h/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin
+SuccessExitStatus=2
+TimeoutStartSec=3600

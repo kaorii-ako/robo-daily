@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_parts.html" as parts %}
-{% block kind %}{% if item_type == "day" %}daily-page{% endif %}{% endblock %}
+{% block kind %}{% if item_type in ("day", "week") %}daily-page{% endif %}{% endblock %}
 {% block switch %}{% if switch %}<nav class="switch" aria-label="เลือกฉบับ">{% for key, name in (("retail", "รายย่อย"), ("institutional", "สถาบัน")) %}<a href="{{ path }}?audience={{ key }}"{% if key == audience %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>{% endif %}{% endblock %}
 {% block content %}
 {{ parts.approved(row) }}

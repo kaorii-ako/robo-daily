@@ -1,4 +1,5 @@
 import argparse
+import json
 import sys
 from datetime import date
 
@@ -107,6 +108,83 @@ def recheck(args):
         return 0 if found.same else 2
 
 
+def stories(args):
+    from rw import stories as pipeline
+
+    with timed("stories", args.date):
+        reports, other, notes = pipeline.run(args.date, f"{args.date}-{args.edition}", args.only)
+    for r in reports:
+        print(f"{r['name']}: {r['state']} | พบ {r['found']} ข่าว อ่าน {r.get('read', 0)} | เก็บ {len(r.get('kept', []))} ตัด {len(r.get('rejected', []))} | คะแนน {r.get('score', '-')} | {r.get('slug') or r.get('why')}")
+    print(f"ข่าวที่ไม่เข้ากลุ่มใด {len(other)} ข่าว")
+    for line in notes:
+        print("  ", line)
+
+
+def daily(args):
+    from rw.run import Busy, run
+
+    try:
+        state, _ = run(args.date, args.edition)
+    except Busy as error:
+        raise LookupError(str(error)) from error
+    return {"done": 0, "short": 2, "failed": 1}[state]
+
+
+def past(args):
+    from rw import past as cases
+    from rw.config import load
+    from rw.db import PastSet, session
+
+    with session() as db:
+        for key in load("past_events"):
+            if not db.query(PastSet).filter_by(key=key).count():
+                cases.save(db, key)
+            cases.calculate(db, key)
+        for found in cases.shown(db):
+            print(found["title"], found["count"], "เหตุการณ์ บันทึกกติกาเมื่อ", found["saved_at"])
+
+
+def backtest(args):
+    from rw import trend
+    from rw.db import session
+
+    with session() as db:
+        made = trend.backtest(db)
+        print("แบ่งช่วงที่", made.split_on, "ผลช่วงใหม่:", made.result_json["newest"])
+        print("ดีกว่าเกณฑ์เปรียบเทียบ" if made.result_json["beats"] else "ไม่ดีกว่าเกณฑ์เปรียบเทียบ ใช้ภายในทีมเท่านั้น")
+
+
+def amend(args):
+    from rw import events
+    from rw.db import session
+
+    with session() as db:
+        print("แก้", events.amend(db, args.slug, args.old, args.new, args.why, args.date), "จุด")
+
+
+def demo(args):
+    from rw.demo import make
+
+    folder, done = make(args.date)
+    for path, passed in done:
+        print("อนุมัติทดสอบแล้ว" if passed else "ไม่ผ่าน", path)
+    print("สำเนาทดสอบอยู่ที่", folder, "ฐานข้อมูลจริงไม่ถูกแก้")
+    return 0 if all(p for _, p in done) else 2
+
+
+def video(args):
+    from rw.video import make
+
+    print(make(args.date, args.voice))
+
+
+def voice(args):
+    from rw.video import script_for
+
+    made = script_for(args.date)
+    print(json.dumps({k: v for k, v in made["voice"].items() if k != "segments"}, ensure_ascii=False, indent=1))
+
+
 def experts(args):
     from rw.db import session
     from rw.experts import load_file
@@ -166,6 +244,24 @@ def main():
     command.add_argument("folder")
     command.set_defaults(run=recheck)
     commands.add_parser("experts").set_defaults(run=experts)
+    command = commands.add_parser("stories")
+    command.add_argument("--only", nargs="*")
+    command.add_argument("--edition", default="morning")
+    command.set_defaults(run=stories)
+    command = commands.add_parser("daily")
+    command.add_argument("--edition", default="morning")
+    command.set_defaults(run=daily)
+    commands.add_parser("past").set_defaults(run=past)
+    commands.add_parser("backtest").set_defaults(run=backtest)
+    command = commands.add_parser("amend")
+    for name in ("slug", "old", "new", "why"):
+        command.add_argument(name)
+    command.set_defaults(run=amend)
+    commands.add_parser("demo").set_defaults(run=demo)
+    command = commands.add_parser("video")
+    command.add_argument("--voice", choices=["mock", "api"], default="mock")
+    command.set_defaults(run=video)
+    commands.add_parser("voice").set_defaults(run=voice)
     command = commands.add_parser("user")
     command.add_argument("name")
     command.add_argument("--role", choices=["viewer", "reviewer", "admin"], default="reviewer")
