@@ -1,3 +1,4 @@
+import re
 from datetime import date
 from types import SimpleNamespace
 
@@ -66,7 +67,8 @@ def test_the_api_and_week_need_login_and_approval(people):
 @pytest.mark.parametrize("written, said", [
     ("-0.42%", "ลดลง ศูนย์ จุด สี่ สอง เปอร์เซ็นต์"), ("+3.63%", "เพิ่มขึ้น สาม จุด หก สาม เปอร์เซ็นต์"), ("$93.90", "เก้าสิบสาม จุด เก้า ศูนย์ ดอลลาร์"), ("7,318.07", "เจ็ดพันสามร้อยสิบแปด จุด ศูนย์ เจ็ด"),
     ("23 ธ.ค. 2569", "ยี่สิบสาม ธันวาคม สองพันห้าร้อยหกสิบเก้า"), ("20:30 น.", "ยี่สิบ นาฬิกา สามสิบ นาที"), ("S&P 500", "เอส แอนด์ พี ห้าร้อย"), ("Nasdaq-100", "แนสแด็ก หนึ่งร้อย"), ("Q3", "ไตรมาส สาม"),
-    ("SET50", "เซ็ต ห้าสิบ"), ("1.00%", "หนึ่ง จุด ศูนย์ ศูนย์ เปอร์เซ็นต์"), ("−1.2%", "ลดลง หนึ่ง จุด สอง เปอร์เซ็นต์"),
+    ("1. ธนาคารคงดอกเบี้ย", "เรื่องที่ หนึ่ง ธนาคารคงดอกเบี้ย"), ("พันธบัตรสหรัฐฯ 0.00 จุด", "พันธบัตรสหรัฐ ไม่เปลี่ยนแปลง"), ("เปลี่ยนแปลง +3.63%", "เพิ่มขึ้น สาม จุด หก สาม เปอร์เซ็นต์"),
+    ("ยังโต +13% จากปีก่อน", "ยังโต สิบสาม เปอร์เซ็นต์ จากปีก่อน"), ("GDP (สหรัฐฯ)", "จีดีพี สหรัฐ"), ("กองทุน SMH", "กองทุน เอสเอ็มเอช"), ("SET50", "เซ็ต ห้าสิบ"), ("1.00%", "หนึ่ง จุด ศูนย์ ศูนย์ เปอร์เซ็นต์"), ("−1.2%", "ลดลง หนึ่ง จุด สอง เปอร์เซ็นต์"),
 ])
 def test_thai_reading_of_numbers(written, said):
     assert voice.spoken(written) == said
@@ -109,3 +111,10 @@ def test_extras_give_way_before_a_story():
     assert daily.fit(size, stories, 400)[1] == [] and daily.fit(size, stories, 350)[1] == ["watch"]
     kept, cut, _, left = daily.fit(size, stories, 250)
     assert len(kept) == 2 and cut == ["watch"] and left == [["2", "หน้าเกิน 250 ตัวอักษร"]]
+
+
+def test_the_clip_files_hold_the_whole_script_without_symbols():
+    made = voice.clips(video.scenes(PAGE, DAY), 3)
+    assert [n for c in made for n in c["scenes"]] == list(range(5)) and all(c["text"].strip() for c in made)
+    text = " ".join(c["text"] for c in made)
+    assert not re.search(r"[A-Za-z0-9%$+−<>\\[\\]():]", text) and "สามจุดหกสาม เปอร์เซ็นต์" in text

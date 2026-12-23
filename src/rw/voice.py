@@ -1,5 +1,7 @@
 import hashlib
+import json
 import re
+from itertools import combinations
 
 import httpx
 from pythainlp.util import num_to_thaiword
@@ -21,13 +23,20 @@ def number(text):
 
 
 def spoken(text):
+    text = text.replace("สหรัฐฯ", "สหรัฐ")
+    text = re.sub(r"^(\d)\. ", r"เรื่องที่ \1 ", text)
+    text = re.sub(r"[−-]?0\.00 จุด", " ไม่เปลี่ยนแปลง ", text)
+    text = re.sub(r"(?:เปลี่ยนแปลง|(โต))\s*(?=\+)", lambda m: m[1] or "", text)
+    text = re.sub(r"โต\+", "โต ", text)
+    text = re.sub(r"เปลี่ยนแปลง\s*(?=[−-]\d)", "", text)
+    text = re.sub(r"\s*\((.+?)\)", r" \1", text)
     for written, said in sorted(load("pronunciation").items(), key=lambda p: -len(p[0])):
         text = re.sub(rf"(?<![A-Za-z]){re.escape(written)}(?![A-Za-z])", f" {said} ", text)
     for short, full in MONTHS.items():
         text = text.replace(short, full)
     text = re.sub(rf"(\d{{1,2}}):(\d{{2}})(?:\s*น\.)?", lambda m: f"{number(m[1])} นาฬิกา" + (f" {number(m[2])} นาที" if int(m[2]) else ""), text)
     text = re.sub(r"\bQ([1-4])\b", lambda m: f"ไตรมาส {number(m[1])}", text)
-    text = re.sub(rf"([+\-−])?\s?\$({NUMBER})", lambda m: {"+": "เพิ่มขึ้น ", "-": "ลดลง ", "−": "ลดลง "}.get(m[1], "") + number(m[2]) + " ดอลลาร์", text)
+    text = re.sub(rf"([+\-−])?\s?\$({NUMBER})", lambda m: {"+": "เพิ่มขึ้น ", "-": "ลดลง ", "−": "ลดลง "}.get(m[1], " ") + number(m[2]) + " ดอลลาร์", text)
     text = re.sub(rf"(?<![\d\w])([+\-−])\s?({NUMBER})", lambda m: ("เพิ่มขึ้น " if m[1] == "+" else "ลดลง ") + m[2], text)
     text = re.sub(rf"({NUMBER})\s*%", lambda m: number(m[1]) + " เปอร์เซ็นต์", text)
     text = re.sub(NUMBER, lambda m: number(m[0]), text)
@@ -42,6 +51,28 @@ def plan(lines):
         segments[-1] = f"{segments[-1]} {line}".strip()
     total = sum(map(len, segments))
     return {"segments": segments, "per_segment": [len(s) for s in segments], "characters": total, "cost_usd": round(total / 1000 * options["usd_per_1000"], 2), "monthly_limit": options["monthly_characters"], "within_limit": total <= options["monthly_characters"], "model": options["model"], "voice": options["name"], "enabled": options["api_enabled"]}
+
+
+def joined(text):
+    digit = "|".join(DIGITS)
+    text = re.sub(rf"\s+จุด((?:\s+(?:{digit}))+)(?=\s|$)", lambda m: "จุด" + "".join(m[1].split()), text)
+    return re.sub(r"\s*:\s*", ", ", text)
+
+
+def clips(scenes, count):
+    blocks = ["\n".join(joined(spoken(line)) for line in s["say"]) for s in scenes]
+    cuts = min(combinations(range(1, len(blocks)), count - 1), key=lambda c: max(len("\n\n".join(blocks[a:b])) for a, b in zip((0, *c), (*c, len(blocks)))))
+    return [{"scenes": list(range(a, b)), "text": "\n\n".join(blocks[a:b])} for a, b in zip((0, *cuts), (*cuts, len(blocks)))]
+
+
+def export(built, day, count=3):
+    folder = data_dir() / "voice" / str(day)
+    folder.mkdir(parents=True, exist_ok=True)
+    made = [{"file": f"bua-{n}", "sha256": hashlib.sha256(c["text"].encode()).hexdigest(), "characters": len(c["text"]), **c} for n, c in enumerate(clips(built["scenes"], count), 1)]
+    for clip in made:
+        (folder / f"{clip['file']}.txt").write_text(clip["text"] + "\n", encoding="utf-8")
+    (folder / "clips.json").write_text(json.dumps({"content_hash": built["row"].content_hash, "clips": made}, ensure_ascii=False, indent=1), encoding="utf-8")
+    return folder, made
 
 
 def request(text, voice_id):

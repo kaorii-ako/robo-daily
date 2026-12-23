@@ -182,6 +182,13 @@ def voice(args):
     from rw.video import script_for
 
     made = script_for(args.date)
+    if args.export:
+        from rw.voice import export
+
+        folder, clips = export(made, args.date)
+        for clip in clips:
+            print(folder / f"{clip['file']}.txt", clip["characters"], "ตัวอักษร")
+        return
     print(json.dumps({k: v for k, v in made["voice"].items() if k != "segments"}, ensure_ascii=False, indent=1))
 
 
@@ -261,7 +268,9 @@ def main():
     command = commands.add_parser("video")
     command.add_argument("--voice", choices=["mock", "api"], default="mock")
     command.set_defaults(run=video)
-    commands.add_parser("voice").set_defaults(run=voice)
+    command = commands.add_parser("voice")
+    command.add_argument("--export", action="store_true")
+    command.set_defaults(run=voice)
     command = commands.add_parser("user")
     command.add_argument("name")
     command.add_argument("--role", choices=["viewer", "reviewer", "admin"], default="reviewer")

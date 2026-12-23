@@ -15,6 +15,8 @@ from rw.facts import thai_date
 
 STATIC = (ROOT / "static").as_uri()
 
+BAHT = {"−": " แปลว่าเงินบาทแข็งค่าขึ้น", "-": " แปลว่าเงินบาทแข็งค่าขึ้น", "+": " แปลว่าเงินบาทอ่อนค่าลง"}
+
 
 class NotApproved(LookupError):
     pass
@@ -60,7 +62,7 @@ def scenes(html, day):
             short = BeautifulSoup(str(body), "html.parser")
             for note in short.select(".note"):
                 note.decompose()
-            made.append({"kind": "table", "title": head, "chapter": "ตลาด", "rows": rows, "say": [f"{words(th)} {r[2]}" for th, r in zip(short.select("tbody th"), rows)], "sources": sources})
+            made.append({"kind": "table", "title": head, "chapter": "ตลาด", "rows": rows, "say": [f"{words(th)} {r[2]}" + (BAHT.get(r[2][0], "") if "ลด=แข็งค่า" in r[0] else "") for th, r in zip(short.select("tbody th"), rows)], "sources": sources})
         elif head == "ข่าวสำคัญ":
             for raw, story in zip(card.select("div.effect"), body.select("div.effect")):
                 lines = [words(p) for p in story.find_all("p", recursive=False) if words(p)]

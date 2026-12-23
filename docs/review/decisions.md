@@ -39,3 +39,4 @@ Started 23 December 2026. Each entry says what was unclear, what I chose and how
 28. **Result dates (E601).** A result is refused if its limits were set with prices from the publication day or later, if its first price is not after publication, or if its last price is after the check date.
 29. **`rw demo` was added.** It copies the database to `data/demo` and approves pages there with a throwaway account. It refuses to work inside the demo copy and never writes to the real database.
 30. **The video is made from a test approval.** Real pages are still waiting for you, so the test video comes from a separate copy of the database.
+31. **Bua clips are made by hand.** The owner chose this on 23 December. `rw voice --export` writes 3 texts with numbers and names spelled out in Thai. For the baht the script adds "แปลว่าเงินบาทแข็งค่าขึ้น" or "อ่อนค่าลง", from the note already in the table, because "ลดลง" alone could sound like the baht fell.
